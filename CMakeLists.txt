@@ -28,8 +28,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 project(${CMAKE_PROJECT_NAME})
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
-# Enable CMake support for ASM and C languages
-enable_language(C ASM)
+# Enable CMake support for C, C++ and ASM languages
+enable_language(C CXX ASM)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
@@ -44,18 +44,40 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    Platform/diag.c
+    # Следующие шаги плана добавляют сюда:
+    #   A4: Audio/audio_halves.c, Audio/audio.c, Audio/audio_i2s.c
+    #   B1/B2: Synth/PurrMidi/epiano_synth.cpp, Synth/synth_adapter.cpp
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+    ${CMAKE_CURRENT_SOURCE_DIR}/Platform
+    ${CMAKE_CURRENT_SOURCE_DIR}/Audio
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi
+    ${CMAKE_CURRENT_SOURCE_DIR}/Composer
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music
 )
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
+
+# Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno
+# и в Debug, и в Release: общий Release у проекта -Os, а Debug -O0, на которых нагрузку не измерить.
+# Источниковое COMPILE_OPTIONS идёт после CMAKE_<LANG>_FLAGS_<CONFIG>, поэтому -O2 перекрывает -Os/-O0.
+# Список заполняется по мере появления файлов (шаги A4, B1, B2).
+set(PURRTUNE_HOT_SOURCES
+    # ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
+    # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
+    # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
+)
+if(PURRTUNE_HOT_SOURCES)
+    set_source_files_properties(${PURRTUNE_HOT_SOURCES}
+        PROPERTIES COMPILE_OPTIONS "-O2;-fno-math-errno")
+endif()
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)

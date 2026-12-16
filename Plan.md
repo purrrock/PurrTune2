@@ -182,7 +182,7 @@ PurrTune2/
 
 **Готово, когда:** проект сгенерирован, `.ioc` закоммичен.
 
-**Статус:** выполнено (коммит «CubeMX conf»). Сгенерированный проект собирается пресетом Debug: Flash ≈ 12,9 КБ, RAM ≈ 1,8 КБ. Остаются поправки A1b.
+**Статус:** выполнено (коммит «CubeMX conf»). Сгенерированный проект собирается пресетом Debug: Flash ≈ 12,9 КБ, RAM ≈ 1,8 КБ. Поправки A1b тоже выполнены.
 
 ### **A1b. Поправки CubeMX** — `[CubeMX]`
 
@@ -196,16 +196,19 @@ PurrTune2/
 
 **Готово, когда:** `.ioc` и сгенерированный код обновлены, проект собирается, Real Audio Freq = 48,000 кГц.
 
+**Статус:** выполнено (коммит «CubeMX corr.»). Проверено по коду: `PLLI2SM=25, N=192, R=5`, Real Audio Freq 48,000 кГц (ошибка 0,0%), `HAL_NVIC_SetPriority(PendSV_IRQn, 15, 0)`, `TICK_INT_PRIORITY=14`, ADC1 Temperature Sensor с выборкой 480 циклов (при тактовой частоте АЦП 16,7 МГц это около 29 мкс).
+
 ### **A2. Каркас сборки и мигалка** — `[Агент]`, `[Плата]`
 
-- CMake + Ninja, GNU Arm Embedded Toolchain, пресеты Debug и Release.
-- В корневом `CMakeLists.txt` (его CubeMX не перегенерирует) заменить `enable_language(C ASM)` на `enable_language(C CXX ASM)`, подключить каталоги `Audio`, `Synth`, `Composer`, `Music` и их include-пути. FPU-флаги (`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard`) в сгенерированном toolchain-файле уже есть.
-- Флаги C++ для нашего кода: `-fno-exceptions -fno-rtti -fno-threadsafe-statics`. Задавать в корневом `CMakeLists.txt`, а не в `cmake/gcc-arm-none-eabi.cmake` (его может перезаписать CubeMX).
-- **Оптимизация горячего кода.** Сейчас Release собирается с `-Os`, а Debug с `-O0`. Для синтезатора, реверба, адаптера и аудиодвижка (`Synth/`, `Audio/`) задать `-O2 -fno-math-errno` **и в Release, и в Debug**, как в PurrMidi (см. его `CMakeLists.txt`, `PURRMIDI_HOT_OPT`). Измерение нагрузки в B4 на `-O0` смысла не имеет. Остальной код может оставаться `-Os`/`-O0`.
-- Добавить счётчик тактов DWT (`DWT->CYCCNT`) и функцию измерения.
-- Светодиод мигает; доступен вывод отладочной информации (UART или иной способ — на выбор агента, с согласованием).
+- CMake + Ninja, GNU Arm Embedded Toolchain, пресеты Debug и Release (уже сгенерированы CubeMX).
+- В корневом `CMakeLists.txt` (его CubeMX не перегенерирует) явно включены языки `C CXX ASM`, добавлены каталоги `Platform`, `Audio`, `Synth`, `Synth/PurrMidi`, `Composer`, `Music`. FPU-флаги (`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard`) и флаги C++ (`-fno-rtti -fno-exceptions -fno-threadsafe-statics`) уже есть в `cmake/gcc-arm-none-eabi.cmake`, отдельно добавлять их не нужно.
+- **Оптимизация горячего кода.** Общий Release собирается с `-Os`, Debug с `-O0`. Для горячих аудио-файлов (`Audio/audio_halves.c`, `Synth/PurrMidi/epiano_synth.cpp`, `Synth/synth_adapter.cpp`, реверб) задан список `PURRTUNE_HOT_SOURCES` с опциями `-O2 -fno-math-errno` и в Debug, и в Release, как в PurrMidi. Список заполняется по мере появления файлов. Измерение нагрузки на `-O0` смысла не имеет.
+- Модуль `Platform/diag.c/.h`: счётчик тактов `DWT->CYCCNT` (`Diag_Init`, `Diag_Cycles`, `Diag_CyclesSince`) и блокирующий `Diag_Printf` в USART1 (TX, PA9, 115200). `Diag_Printf` только для главного цикла, из PendSV и прерываний его вызывать нельзя.
+- В `main.c` (только внутри `USER CODE`) светодиод PC13 мигает раз в 500 мс, а раз в секунду в UART уходит строка вида `t=12 s, cpu=100000 kHz, button=0`. Значение `cpu` — число тактов DWT за миллисекунду, то есть проверка реальной частоты ядра; `button=1` при нажатой кнопке PA0.
 
-**Готово, когда:** обе конфигурации собираются без предупреждений, светодиод мигает на плате, `CYCCNT` работает.
+**Готово, когда:** обе конфигурации собираются без предупреждений, светодиод мигает на плате, в терминале (115200 8N1, вывод на PA9) видны строки с `cpu≈100000 kHz`, кнопка отображается как `button=1` при нажатии.
+
+**Статус:** код написан и собирается, Debug и Release без предупреждений (Flash 19,4 / 12,6 КБ, RAM 2,3 КБ). Проверка на плате ждёт железа.
 
 ### **A3. Тестовый тон на PCM5102A** — `[Агент]`, `[Плата]`
 

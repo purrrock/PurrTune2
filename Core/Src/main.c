@@ -26,7 +26,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdint.h>
+#include "diag.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -69,7 +70,9 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  uint32_t last_blink_ms = 0u;
+  uint32_t last_report_ms = 0u;
+  uint32_t last_report_cycles = 0u;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -95,7 +98,10 @@ int main(void)
   MX_USART1_UART_Init();
   MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
-
+  Diag_Init();
+  Diag_Printf("\r\nPurrTune2 boot, SYSCLK=%lu Hz\r\n", (unsigned long)SystemCoreClock);
+  last_report_ms = HAL_GetTick();
+  last_report_cycles = Diag_Cycles();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -105,6 +111,24 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint32_t now_ms = HAL_GetTick();
+
+    if ((now_ms - last_blink_ms) >= 500u) {
+      last_blink_ms = now_ms;
+      HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+    }
+
+    if ((now_ms - last_report_ms) >= 1000u) {
+      uint32_t cycles = Diag_Cycles();
+      uint32_t dt_ms = now_ms - last_report_ms;
+      /* такты за миллисекунду = кГц; при SYSCLK 100 МГц ожидается около 100000 */
+      uint32_t cpu_khz = (cycles - last_report_cycles) / dt_ms;
+      int button_pressed = (HAL_GPIO_ReadPin(BUTTON_GPIO_Port, BUTTON_Pin) == GPIO_PIN_RESET);
+      last_report_ms = now_ms;
+      last_report_cycles = cycles;
+      Diag_Printf("t=%lu s, cpu=%lu kHz, button=%d\r\n",
+                  (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed);
+    }
   }
   /* USER CODE END 3 */
 }
