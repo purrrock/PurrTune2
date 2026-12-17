@@ -28,6 +28,7 @@ add_library(purrtune_music STATIC
     ${ROOT}/Composer/composer.c
     ${ROOT}/Music/rhythm.c
     ${ROOT}/Music/sequencer.c
+    ${ROOT}/Music/voice_manager.c
     ${ROOT}/Music/music_log.c
 )
 target_include_directories(purrtune_music PUBLIC ${ROOT}/Composer ${ROOT}/Music)
@@ -57,5 +58,6 @@ endfunction()
 
 purrtune_test(test_composer purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
+purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_audio_halves purrtune_audio_halves Threads::Threads)
 purrtune_test(test_epiano_host purrtune_epiano)

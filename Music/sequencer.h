@@ -8,6 +8,10 @@
   *          adapter, the text log and the MIDI file writer are all sinks.
   *          Time is counted in milliseconds (the unit of rhythm.c); the
   *          caller passes the current time to Sequencer_Update().
+  *
+  *          Every note goes through the voice manager (voice_manager.h) first:
+  *          a note without a free voice in the budget of its part is dropped,
+  *          and the sink gets no note_on (and later no note_off) for it.
   ******************************************************************************
   */
 #ifndef SEQUENCER_H
@@ -52,7 +56,8 @@ typedef struct
   void *ctx;
 } Sequencer_Sink;
 
-/* Reset the composer with the seed and set the sink (copied) */
+/* Reset the composer with the seed, set the sink (copied) and reset the voice
+ * manager (default budgets, statistics cleared) */
 void Sequencer_Init(uint32_t seed, const Sequencer_Sink *sink);
 
 /* Start the step clock; the first event starts at the next Sequencer_Update() */

@@ -22,6 +22,7 @@
 #include "midi_writer.h"
 #include "music_log.h"
 #include "sequencer.h"
+#include "voice_manager.h"
 
 typedef struct
 {
@@ -182,6 +183,17 @@ int main(int argc, char **argv)
         now_ms++;
     }
     Sequencer_AllNotesOff();
+
+    if (!context.quiet) {
+        const VoiceMgr_Stats *voices = VoiceMgr_GetStats();
+        unsigned long dropped = (unsigned long)voices->refused_duplicate;
+
+        for (unsigned p = 0; p < (unsigned)VOICE_PART_COUNT; p++) {
+            dropped += voices->refused_budget[p];
+        }
+        printf("voices: max %u of %u at once, %lu notes dropped\n", (unsigned)voices->max_active,
+               (unsigned)VOICEMGR_ENGINE_VOICES, dropped);
+    }
 
     if (context.midi != NULL) {
         char name[48];

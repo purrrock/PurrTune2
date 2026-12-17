@@ -12,6 +12,7 @@
 #include <stddef.h>
 #include "sequencer.h"
 #include "rhythm.h"
+#include "voice_manager.h"
 
 #define MAX_NOTES_PER_EVENT  3U  /* the note and two chord tones */
 
@@ -42,6 +43,12 @@ static void StartNote(uint8_t index)
     level = (velocity > SEQ_ARPEGGIO_VELOCITY_DROP + 1U)
               ? (uint8_t)(velocity - SEQ_ARPEGGIO_VELOCITY_DROP) : 1U;
   }
+  /* The notes of an event belong to the melody part. A note that does not fit
+   * into the voice budget is dropped here, so the engine never has to steal. */
+  if (VoiceMgr_NoteOn(VOICE_PART_MELODY, notes[index]) == 0U)
+  {
+    return;
+  }
   sounding |= (uint8_t)(1U << index);
   if (sink.note_on != NULL)
   {
@@ -55,6 +62,7 @@ static void ReleaseAll(void)
   {
     if (((sounding >> i) & 1U) != 0U)
     {
+      (void)VoiceMgr_NoteOff(VOICE_PART_MELODY, notes[i]);
       if (sink.note_off != NULL)
       {
         sink.note_off(sink.ctx, notes[i]);
@@ -69,6 +77,7 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
 {
   Sequencer_AllNotesOff();
   sink = *new_sink;
+  VoiceMgr_Init();  /* every note was released above; budgets and statistics start afresh */
   Composer_Init(seed);
   event_count = 0U;
   event_index = 0U;

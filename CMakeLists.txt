@@ -49,6 +49,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Composer/composer.c
     Music/rhythm.c
     Music/sequencer.c
+    Music/voice_manager.c
     Music/music_log.c
     # Следующие шаги плана добавляют сюда:
     #   A4: Audio/audio_halves.c, Audio/audio.c, Audio/audio_i2s.c

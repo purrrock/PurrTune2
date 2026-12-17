@@ -31,6 +31,7 @@
 #include "composer.h"
 #include "music_console.h"
 #include "sequencer.h"
+#include "voice_manager.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -134,8 +135,14 @@ int main(void)
       int button_pressed = (HAL_GPIO_ReadPin(BUTTON_GPIO_Port, BUTTON_Pin) == GPIO_PIN_RESET);
       last_report_ms = now_ms;
       last_report_cycles = cycles;
-      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d\r\n",
-                  (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed);
+      const VoiceMgr_Stats *voices = VoiceMgr_GetStats();
+      unsigned long dropped = (unsigned long)voices->refused_duplicate;
+      for (unsigned p = 0u; p < (unsigned)VOICE_PART_COUNT; p++) {
+        dropped += voices->refused_budget[p];
+      }
+      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu\r\n",
+                  (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed,
+                  (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped);
     }
   }
   /* USER CODE END 3 */
