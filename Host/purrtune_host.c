@@ -1,0 +1,201 @@
+/**
+ * purrtune_host.c - runs the composer and the sequencer on the PC.
+ *
+ * The same sources as in the firmware are used; time is a virtual clock that
+ * runs faster than real time (or at real speed with --realtime). The result is
+ * a text log of what is played and, optionally, a MIDI file.
+ */
+#define _POSIX_C_SOURCE 200809L
+
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
+#include "composer.h"
+#include "midi_writer.h"
+#include "music_log.h"
+#include "sequencer.h"
+
+typedef struct
+{
+    uint32_t max_bars;
+    int show_notes;
+    int quiet;
+    MidiWriter *midi;
+    int stopped;
+    uint32_t stop_time;
+} Context;
+
+static void OnBar(void *ctx, uint32_t bar, const Composer_BarInfo *info)
+{
+    Context *c = (Context *)ctx;
+    char line[MUSIC_LOG_LINE_MAX];
+
+    if (bar > c->max_bars) {
+        c->stopped = 1;
+        return;
+    }
+    (void)MusicLog_FormatBar(line, sizeof line, bar, info);
+    if (!c->quiet) {
+        puts(line);
+    }
+}
+
+static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
+{
+    Context *c = (Context *)ctx;
+    char line[MUSIC_LOG_LINE_MAX];
+
+    if (c->stopped) {
+        if (c->stop_time == 0) {
+            c->stop_time = info->time;
+        }
+        return;
+    }
+    if (c->midi != NULL && info->step == 0) {
+        char marker[24];
+
+        (void)snprintf(marker, sizeof marker, "bar %lu", (unsigned long)info->bar);
+        Midi_Marker(c->midi, info->time, marker);
+    }
+    (void)MusicLog_FormatEvent(line, sizeof line, info);
+    if (!c->quiet) {
+        puts(line);
+    }
+}
+
+/* The clock of the note_on/off callbacks is the clock of the main loop */
+static uint32_t now_ms;
+
+static void OnNoteOn(void *ctx, uint8_t note, uint8_t velocity)
+{
+    Context *c = (Context *)ctx;
+    char name[5];
+
+    if (c->stopped) {
+        return;
+    }
+    if (c->show_notes && !c->quiet) {
+        printf("[%3lu.%03lu]            on  %-3s v%u\n", (unsigned long)(now_ms / 1000u),
+               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name), (unsigned)velocity);
+    }
+    if (c->midi != NULL) {
+        Midi_NoteOn(c->midi, now_ms, note, velocity);
+    }
+}
+
+static void OnNoteOff(void *ctx, uint8_t note)
+{
+    Context *c = (Context *)ctx;
+    char name[5];
+
+    if (c->show_notes && !c->quiet) {
+        printf("[%3lu.%03lu]            off %-3s\n", (unsigned long)(now_ms / 1000u),
+               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name));
+    }
+    if (c->midi != NULL) {
+        Midi_NoteOff(c->midi, now_ms, note);
+    }
+}
+
+static void SleepOneMs(void)
+{
+#ifdef _WIN32
+    Sleep(1);
+#else
+    struct timespec ts = {0, 1000000L};
+
+    nanosleep(&ts, NULL);
+#endif
+}
+
+static void Usage(const char *program)
+{
+    fprintf(stderr,
+            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime]\n"
+            "  --seed N     composer seed, decimal or 0x..., default 0x%08X\n"
+            "  --bars N     number of bars to play, default 64\n"
+            "  --midi FILE  write a Standard MIDI File (1 tick = 1 ms)\n"
+            "  --notes      also print every note on / note off\n"
+            "  --quiet      no text output (useful with --midi)\n"
+            "  --realtime   run at real speed instead of as fast as possible\n",
+            program, (unsigned)COMPOSER_SEED);
+}
+
+int main(int argc, char **argv)
+{
+    uint32_t seed = COMPOSER_SEED;
+    const char *midi_path = NULL;
+    int realtime = 0;
+    Context context;
+
+    memset(&context, 0, sizeof context);
+    context.max_bars = 64;
+
+    for (int i = 1; i < argc; i++) {
+        if ((strcmp(argv[i], "--seed") == 0) && (i + 1 < argc)) {
+            seed = (uint32_t)strtoul(argv[++i], NULL, 0);
+        } else if ((strcmp(argv[i], "--bars") == 0) && (i + 1 < argc)) {
+            context.max_bars = (uint32_t)strtoul(argv[++i], NULL, 0);
+        } else if ((strcmp(argv[i], "--midi") == 0) && (i + 1 < argc)) {
+            midi_path = argv[++i];
+        } else if (strcmp(argv[i], "--notes") == 0) {
+            context.show_notes = 1;
+        } else if (strcmp(argv[i], "--quiet") == 0) {
+            context.quiet = 1;
+        } else if (strcmp(argv[i], "--realtime") == 0) {
+            realtime = 1;
+        } else {
+            Usage(argv[0]);
+            return 2;
+        }
+    }
+    if (midi_path != NULL) {
+        context.midi = Midi_Create();
+        if (context.midi == NULL) {
+            fprintf(stderr, "out of memory\n");
+            return 1;
+        }
+    }
+
+    Sequencer_Sink sink = {OnBar, OnEvent, OnNoteOn, OnNoteOff, &context};
+
+    if (!context.quiet) {
+        printf("PurrTune2 host, seed 0x%08lX, %lu bars\n", (unsigned long)seed,
+               (unsigned long)context.max_bars);
+    }
+    Sequencer_Init(seed, &sink);
+    Sequencer_Start(0);
+
+    while (!context.stopped) {
+        Sequencer_Update(now_ms);
+        if (realtime) {
+            SleepOneMs();
+        }
+        now_ms++;
+    }
+    Sequencer_AllNotesOff();
+
+    if (context.midi != NULL) {
+        char name[48];
+
+        (void)snprintf(name, sizeof name, "PurrTune2 seed 0x%08lX", (unsigned long)seed);
+        if (Midi_Save(context.midi, midi_path, context.stop_time, name) != 0) {
+            fprintf(stderr, "cannot write %s\n", midi_path);
+            Midi_Free(context.midi);
+            return 1;
+        }
+        if (!context.quiet) {
+            printf("MIDI written to %s\n", midi_path);
+        }
+        Midi_Free(context.midi);
+    }
+    return 0;
+}

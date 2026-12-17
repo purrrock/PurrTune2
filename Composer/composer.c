@@ -13,6 +13,7 @@
   *          Pitches are indexes of the scale: 0 = A3, 7 = A4, 14 = A5.
   ******************************************************************************
   */
+#include <stddef.h>
 #include "composer.h"
 #include "rhythm.h"
 
@@ -30,11 +31,12 @@
 
 enum { CH_AM, CH_F, CH_DM, CH_E };
 
-static const uint16_t scale_hz[TOP_NOTE + 1] =
+/* MIDI notes of the scale: A3 B3 C4 D4 E4 F4 G#4, A4 B4 C5 D5 E5 F5 G#5, A5 */
+static const uint8_t scale_midi[TOP_NOTE + 1] =
 {
-  220, 247, 262, 294, 330, 349, 415,
-  440, 494, 523, 587, 659, 698, 831,
-  880
+  57, 59, 60, 62, 64, 65, 68,
+  69, 71, 72, 74, 76, 77, 80,
+  81
 };
 
 /* Bit n = scale class n (A B C D E F G#) belongs to the chord */
@@ -112,16 +114,27 @@ static uint8_t variation[2];     /* replacement cells for repeats of A */
 static uint8_t prog_a;
 static uint8_t prog_b;
 static uint8_t long_ending;
-static uint8_t meow;
 static uint8_t part;             /* 0..3 = A A B A */
 static uint8_t bar;              /* 0..3 */
-static uint8_t tail;             /* 1, 2: long ending, 3: pause, 4: meow */
+static uint8_t tail;             /* 1, 2: long ending, 3: pause */
 static uint8_t pause_left;       /* bars of silence still to play */
 static uint8_t tempo_pct;        /* step length of this composition, % */
 static uint8_t cur_stretch;      /* step length for the next events, % */
 static uint8_t dynamics;         /* MUSIC_PIANO / MUSIC_FORTE for the next events */
 static uint8_t no_leading_tone;  /* 1: no G# in this bar, so a question can end on E, B or D */
 static int8_t last;              /* previous note */
+static uint32_t composition;     /* number of the running composition, from 1 */
+static Composer_BarInfo bar_info;
+
+static void SetBarInfo(Composer_BarKind kind, uint8_t chord)
+{
+  bar_info.kind = kind;
+  bar_info.composition = composition;
+  bar_info.part = (kind == COMPOSER_BAR_NORMAL) ? part : COMPOSER_NONE;
+  bar_info.bar = (kind == COMPOSER_BAR_NORMAL) ? bar : COMPOSER_NONE;
+  bar_info.chord = chord;
+  bar_info.tempo = (kind == COMPOSER_BAR_PAUSE) ? 100U : cur_stretch;
+}
 
 /* xorshift32 */
 static uint32_t Random(uint32_t n)
@@ -132,11 +145,11 @@ static uint32_t Random(uint32_t n)
   return rng % n;
 }
 
-static uint16_t NoteHz(int32_t note)
+static uint8_t NoteMidi(int32_t note)
 {
-  uint32_t hz = (note > TOP_NOTE) ? 2U * scale_hz[note - 7] : scale_hz[note];
+  uint32_t midi = (note > TOP_NOTE) ? 12U + scale_midi[note - 7] : scale_midi[note];
 
-  return (uint16_t)(hz << COMPOSER_OCTAVE_SHIFT);
+  return (uint8_t)(midi + 12U * COMPOSER_OCTAVE_SHIFT);
 }
 
 /* Returns the new event, or NULL if the bar buffer is full */
@@ -150,10 +163,10 @@ static Music_Event *AddEvent(Music_Event *events, uint8_t *count, int8_t note,
 
   Music_Event *event = &events[(*count)++];
 
-  event->frequency = 0U;  /* rest */
+  event->note = MUSIC_REST;
   if (note >= 0)
   {
-    event->frequency = NoteHz(note);
+    event->note = NoteMidi(note);
     last = note;
   }
   event->arpeggio[0] = 0U;
@@ -196,7 +209,7 @@ static void MakeArpeggio(Music_Event *event, int8_t note, uint8_t chord)
   {
     if ((chord_mask[chord] & (1U << (n % 7))) != 0U)
     {
-      event->arpeggio[found++] = NoteHz(n);
+      event->arpeggio[found++] = NoteMidi(n);
     }
   }
   if (found == 2U)
@@ -362,6 +375,7 @@ static Motif RandomMotif(uint32_t cell_count)
 
 static void NewComposition(void)
 {
+  composition++;
   uint32_t density = Random(DENSITY_LEVELS);
 
   for (uint8_t i = 0U; i < 2U; i++)
@@ -375,7 +389,6 @@ static void NewComposition(void)
   prog_a = (uint8_t)Random(ARRAY_SIZE(progressions_a));
   prog_b = (uint8_t)Random(ARRAY_SIZE(progressions_b));
   long_ending = (Random(3U) == 0U);
-  meow = (Random(4U) == 0U);
   tempo_pct = tempos[Random(ARRAY_SIZE(tempos))];
 }
 
@@ -391,6 +404,20 @@ void Composer_Init(uint32_t seed)
   dynamics = 0U;
   no_leading_tone = 0U;
   last = ANCHOR_A;
+  composition = 0U;
+  SetBarInfo(COMPOSER_BAR_PAUSE, COMPOSER_NONE);
+}
+
+void Composer_GetBarInfo(Composer_BarInfo *info)
+{
+  *info = bar_info;
+}
+
+const char *Composer_ChordName(uint8_t chord)
+{
+  static const char *const names[] = {"Am", "F", "Dm", "E"};
+
+  return (chord < ARRAY_SIZE(names)) ? names[chord] : "-";
 }
 
 uint8_t Composer_NextBar(Music_Event *events)
@@ -413,6 +440,7 @@ uint8_t Composer_NextBar(Music_Event *events)
     cur_stretch = Slower(140U);
     AddEvent(events, &count, 6, 4U, 0U);   /* G#4 */
     tail = 2U;
+    SetBarInfo(COMPOSER_BAR_ENDING_1, COMPOSER_NONE);
     return count;
   }
 
@@ -421,6 +449,7 @@ uint8_t Composer_NextBar(Music_Event *events)
     cur_stretch = Slower(150U);
     dynamics = MUSIC_FORTE;
     MakeArpeggio(AddEvent(events, &count, ANCHOR_A, 16U, 0U), ANCHOR_A, CH_AM);
+    SetBarInfo(COMPOSER_BAR_ENDING_2, CH_AM);
     StartPause();
     return count;
   }
@@ -429,21 +458,12 @@ uint8_t Composer_NextBar(Music_Event *events)
   if (tail == 3U)
   {
     AddEvent(events, &count, -1, 16U, MUSIC_PAUSE);
+    SetBarInfo(COMPOSER_BAR_PAUSE, COMPOSER_NONE);
     pause_left--;
     if (pause_left == 0U)
     {
-      tail = meow ? 4U : 0U;
+      tail = 0U;
     }
-    return count;
-  }
-
-  if (tail == 4U)
-  {
-    /* A rare "meow" between compositions */
-    AddEvent(events, &count, -1, 4U, 0U);
-    AddEvent(events, &count, ANCHOR_A, 8U, MUSIC_MEOW | MUSIC_ACCENT);
-    AddEvent(events, &count, -1, 4U, 0U);
-    tail = 0U;
     return count;
   }
 
@@ -521,7 +541,7 @@ uint8_t Composer_NextBar(Music_Event *events)
             motif->staccato, 0U);
 
     /* Slide into part B and into the last return of A */
-    if ((bar == 0U) && (part >= 2U) && (events[0].frequency != 0U))
+    if ((bar == 0U) && (part >= 2U) && (events[0].note != MUSIC_REST))
     {
       events[0].flags |= MUSIC_GLIDE;
     }
@@ -541,6 +561,7 @@ uint8_t Composer_NextBar(Music_Event *events)
     }
   }
 
+  SetBarInfo(COMPOSER_BAR_NORMAL, chord);
   bar++;
   if (bar == 4U)
   {

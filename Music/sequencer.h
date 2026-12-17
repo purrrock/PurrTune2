@@ -1,0 +1,74 @@
+/**
+  ******************************************************************************
+  * @file    sequencer.h
+  * @brief   Turns the composed bars into note on / note off events in time
+  *
+  *          The sequencer does not know any sound engine. It reports what
+  *          happens through the callbacks of a Sequencer_Sink: the synthesizer
+  *          adapter, the text log and the MIDI file writer are all sinks.
+  *          Time is counted in milliseconds (the unit of rhythm.c); the
+  *          caller passes the current time to Sequencer_Update().
+  ******************************************************************************
+  */
+#ifndef SEQUENCER_H
+#define SEQUENCER_H
+
+#include <stdint.h>
+#include "composer.h"
+#include "music_event.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define SEQ_VELOCITY_SOFT             64U   /* weak beats */
+#define SEQ_VELOCITY_LOUD             100U  /* strong beats, accents, forte */
+#define SEQ_ARPEGGIO_VELOCITY_DROP    12U   /* upper chord tones are softer */
+#define SEQ_NOTE_GAP_MS               20U   /* silence at the end of each note */
+#define SEQ_STACCATO_PERCENT          45U   /* sounding part of a staccato note */
+#define SEQ_ARPEGGIO_SPACING_PERCENT  50U   /* between chord tones, % of the step */
+#define SEQ_MAX_CATCH_UP_STEPS        4U    /* steps handled by one Sequencer_Update() */
+
+/* Describes the event that starts now */
+typedef struct
+{
+  uint32_t time;              /* planned start time, ms */
+  uint32_t bar;               /* number of the bar from the start, from 1 */
+  uint8_t step;               /* position in the bar, 0..15 */
+  uint32_t step_ms;           /* length of one step in this event, ms */
+  uint8_t velocity;           /* of the main note */
+  const Music_Event *event;
+} Sequencer_EventInfo;
+
+/* Any callback may be NULL */
+typedef struct
+{
+  /* The first event of a new bar is about to start */
+  void (*bar_start)(void *ctx, uint32_t bar, const Composer_BarInfo *info);
+  /* An event (a note, a rest or a pause) starts; called before its note_on */
+  void (*event_start)(void *ctx, const Sequencer_EventInfo *info);
+  void (*note_on)(void *ctx, uint8_t note, uint8_t velocity);
+  void (*note_off)(void *ctx, uint8_t note);
+  void *ctx;
+} Sequencer_Sink;
+
+/* Reset the composer with the seed and set the sink (copied) */
+void Sequencer_Init(uint32_t seed, const Sequencer_Sink *sink);
+
+/* Start the step clock; the first event starts at the next Sequencer_Update() */
+void Sequencer_Start(uint32_t now);
+
+/* Call often (the main loop or a timer tick). Never blocks. */
+void Sequencer_Update(uint32_t now);
+
+/* Release every sounding note */
+void Sequencer_AllNotesOff(void);
+
+/* 1 while the pause between two compositions is running */
+uint8_t Sequencer_IsPause(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* SEQUENCER_H */

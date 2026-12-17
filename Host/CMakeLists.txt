@@ -1,0 +1,61 @@
+# Сборка на ПК: композитор, секвенсор, утилита purrtune_host и хост-тесты.
+# Прошивка собирается отдельно (корневой CMakeLists.txt). Пример:
+#   cmake -S Host -B build/host -G Ninja
+#   cmake --build build/host
+#   ctest --test-dir build/host --output-on-failure
+#   build/host/purrtune_host --seed 0x50555252 --bars 32 --midi out.mid
+cmake_minimum_required(VERSION 3.20)
+project(PurrTune2Host C CXX)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/..)
+
+if(MSVC)
+    add_compile_options(/W4)
+else()
+    add_compile_options(-Wall -Wextra)
+endif()
+
+# Музыка: тот же код, что и в прошивке
+add_library(purrtune_music STATIC
+    ${ROOT}/Composer/composer.c
+    ${ROOT}/Music/rhythm.c
+    ${ROOT}/Music/sequencer.c
+    ${ROOT}/Music/music_log.c
+)
+target_include_directories(purrtune_music PUBLIC ${ROOT}/Composer ${ROOT}/Music)
+
+add_executable(purrtune_host purrtune_host.c midi_writer.c)
+target_link_libraries(purrtune_host PRIVATE purrtune_music)
+
+# Планировщик половин аудиобуфера и E-Piano из PurrMidi (копии без изменений)
+add_library(purrtune_audio_halves STATIC ${ROOT}/Audio/audio_halves.c)
+target_include_directories(purrtune_audio_halves PUBLIC ${ROOT}/Audio)
+
+add_library(purrtune_epiano STATIC ${ROOT}/Synth/PurrMidi/epiano_synth.cpp)
+target_include_directories(purrtune_epiano PUBLIC ${ROOT}/Synth/PurrMidi)
+if(NOT MSVC)
+    target_compile_options(purrtune_epiano PRIVATE -O2 -fno-math-errno)
+endif()
+
+find_package(Threads REQUIRED)
+enable_testing()
+
+function(purrtune_test name)
+    add_executable(${name} tests/${name}.cpp)
+    target_include_directories(${name} PRIVATE tests)
+    target_link_libraries(${name} PRIVATE ${ARGN})
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+purrtune_test(test_composer purrtune_music)
+purrtune_test(test_sequencer purrtune_music)
+purrtune_test(test_audio_halves purrtune_audio_halves Threads::Threads)
+purrtune_test(test_epiano_host purrtune_epiano)

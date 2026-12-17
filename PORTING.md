@@ -23,16 +23,18 @@
 
 ## Из PurrTune
 
-| Исходный файл                      | Здесь                       | Статус                                                        |
-| ---------------------------------- | --------------------------- | ------------------------------------------------------------- |
-| `Core/Src/composer.c`              | `Composer/composer.c`       | без изменений                                                 |
-| `Core/Inc/composer.h`              | `Composer/composer.h`       | подключает `music.h`, а он `buzzer.h`: нужно разорвать (C1)   |
-| `Core/Src/rhythm.c`, `Inc/rhythm.h`| `Music/`                    | без изменений                                                 |
-| `Core/Inc/music.h`                 | `Music/music.h`             | вынести `Music_Event` без зависимости от `buzzer.h` (C1)      |
-| `Core/Src/music.c`                 | `Music/music.c`             | привязан к буззеру и `effects`; будет переписан (C3)          |
-| `Core/Src/seed.c`, `Inc/seed.h`    | `Music/`                    | использует HAL АЦП от STM32F1; адаптировать под F4 (F2)       |
-| `AGENTS.md`, `.gitignore`          | корень                      | `AGENTS.md` переписан под PurrTune2                           |
-| `TODO.md`                          | `docs/PurrTune_TODO.md`     | справка                                                       |
+| Исходный файл                       | Здесь                              | Статус                                                                  |
+| ----------------------------------- | ---------------------------------- | ----------------------------------------------------------------------- |
+| `Core/Src/composer.c`               | `Composer/composer.c`              | переведён на MIDI-ноты, убран MEOW, добавлены `Composer_GetBarInfo`/`ChordName`, `#include <stddef.h>` |
+| `Core/Inc/composer.h`               | `Composer/composer.h`              | подключает `music_event.h`, добавлены описания такта и `extern "C"`      |
+| `Core/Src/rhythm.c`, `Inc/rhythm.h` | `Music/`                           | без изменений (в `rhythm.h` добавлен `extern "C"`)                       |
+| `Core/Inc/music.h` (тип события)    | `Music/music_event.h`              | новый тип с нотами MIDI, без зависимости от буззера                      |
+| `Core/Src/music.c`, `Inc/music.h`   | `docs/legacy/music_buzzer.c/.h`    | справка; логика перенесена в `Music/sequencer.c`                         |
+| `Core/Src/seed.c`, `Inc/seed.h`     | `Music/`                           | не в сборке: HAL АЦП от STM32F1, адаптировать под F4 (шаг F2)            |
+| `AGENTS.md`, `.gitignore`           | корень                             | `AGENTS.md` переписан под PurrTune2                                      |
+| `TODO.md`                           | `docs/PurrTune_TODO.md`            | справка                                                                  |
+
+Эквивалентность композитора: перед заменой герц на MIDI-ноты выход нового и старого композитора сравнён на seed 1, 2, 3, 0x50555252, 12345, 99999, 0xdeadbeef, 7, 42, 1000003 по 400 тактов (18 588 событий): после пересчёта герц в ближайшую ноту расхождений 0. Затем намеренно убран MEOW (меняет последовательность случайных чисел), поэтому текущие «отпечатки» в `test_composer.cpp` уже относятся к новой версии.
 
 ## Результаты сборки E-Piano под Cortex-M4F
 

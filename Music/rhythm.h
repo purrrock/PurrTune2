@@ -9,6 +9,11 @@
 
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+
 #define RHYTHM_BPM             100U
 #define RHYTHM_STEPS_PER_BEAT  4U
 #define RHYTHM_STEPS_PER_BAR   16U
@@ -51,5 +56,9 @@ static inline uint8_t Rhythm_IsStrongBeat(uint8_t step)
 {
   return (step % (RHYTHM_STEPS_PER_BAR / 2U)) == 0U;
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* __RHYTHM_H__ */

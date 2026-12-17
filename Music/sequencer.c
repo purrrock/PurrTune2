@@ -1,0 +1,217 @@
+/**
+  ******************************************************************************
+  * @file    sequencer.c
+  * @brief   Non-blocking sequencer for the composed bars
+  *
+  *          Ported from the music engine of PurrTune: the same rules for loud
+  *          and soft notes, staccato and the gap between notes. The buzzer
+  *          effects are gone: an arpeggio is rolled as chord tones that start
+  *          one after another and sound until the end of the event.
+  ******************************************************************************
+  */
+#include <stddef.h>
+#include "sequencer.h"
+#include "rhythm.h"
+
+#define MAX_NOTES_PER_EVENT  3U  /* the note and two chord tones */
+
+static Sequencer_Sink sink;
+static Music_Event events[COMPOSER_MAX_EVENTS];  /* current bar */
+static uint8_t event_count;
+static uint8_t event_index;      /* next event */
+static uint8_t steps_left;       /* of the current event */
+static uint32_t bar_number;
+static uint8_t running;
+
+static uint32_t event_start_time;
+static uint32_t note_length;     /* sounding time, ms */
+static uint32_t arpeggio_spacing;
+static uint8_t notes[MAX_NOTES_PER_EVENT];
+static uint8_t note_count;
+static uint8_t notes_started;
+static uint8_t sounding;         /* bit n: notes[n] is on */
+static uint8_t velocity;
+static uint8_t in_pause;
+
+static void StartNote(uint8_t index)
+{
+  uint8_t level = velocity;
+
+  if (index > 0U)
+  {
+    level = (velocity > SEQ_ARPEGGIO_VELOCITY_DROP + 1U)
+              ? (uint8_t)(velocity - SEQ_ARPEGGIO_VELOCITY_DROP) : 1U;
+  }
+  sounding |= (uint8_t)(1U << index);
+  if (sink.note_on != NULL)
+  {
+    sink.note_on(sink.ctx, notes[index], level);
+  }
+}
+
+static void ReleaseAll(void)
+{
+  for (uint8_t i = 0U; i < MAX_NOTES_PER_EVENT; i++)
+  {
+    if (((sounding >> i) & 1U) != 0U)
+    {
+      if (sink.note_off != NULL)
+      {
+        sink.note_off(sink.ctx, notes[i]);
+      }
+    }
+  }
+  sounding = 0U;
+  notes_started = note_count;  /* chord tones that did not start yet are cancelled */
+}
+
+void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
+{
+  Sequencer_AllNotesOff();
+  sink = *new_sink;
+  Composer_Init(seed);
+  event_count = 0U;
+  event_index = 0U;
+  steps_left = 0U;
+  bar_number = 0U;
+  note_count = 0U;
+  notes_started = 0U;
+  sounding = 0U;
+  in_pause = 0U;
+  running = 0U;
+}
+
+void Sequencer_Start(uint32_t now)
+{
+  Rhythm_Start(now);
+  running = 1U;
+}
+
+void Sequencer_AllNotesOff(void)
+{
+  ReleaseAll();
+}
+
+uint8_t Sequencer_IsPause(void)
+{
+  return in_pause;
+}
+
+/* Called at the beginning of every 1/16 step */
+static void StepEvent(uint32_t time, uint8_t step)
+{
+  if (steps_left > 0U)
+  {
+    steps_left--;
+  }
+  if (steps_left > 0U)
+  {
+    return;
+  }
+
+  if (event_index >= event_count)
+  {
+    Composer_BarInfo info;
+
+    event_count = Composer_NextBar(events);
+    event_index = 0U;
+    bar_number++;
+    Composer_GetBarInfo(&info);
+    if (sink.bar_start != NULL)
+    {
+      sink.bar_start(sink.ctx, bar_number, &info);
+    }
+  }
+
+  const Music_Event *event = &events[event_index++];
+  uint8_t accent = ((event->flags & MUSIC_ACCENT) != 0U);
+  uint8_t loud = Rhythm_IsStrongBeat(step) || accent;
+
+  if ((event->flags & MUSIC_FORTE) != 0U)
+  {
+    loud = 1U;
+  }
+  else if ((event->flags & MUSIC_PIANO) != 0U)
+  {
+    loud = accent;
+  }
+  in_pause = ((event->flags & MUSIC_PAUSE) != 0U);
+
+  /* Tempo and ritardando: the step lasts the same time during the whole event */
+  Rhythm_SetStretch(event->stretch);
+  uint32_t step_ms = Rhythm_GetStepMs();
+  uint32_t length = event->steps * step_ms;
+
+  ReleaseAll();  /* a late tick must never leave the previous note hanging */
+
+  steps_left = event->steps;
+  event_start_time = time;
+  velocity = loud ? SEQ_VELOCITY_LOUD : SEQ_VELOCITY_SOFT;
+  note_length = ((event->flags & MUSIC_STACCATO) != 0U)
+                  ? (length * SEQ_STACCATO_PERCENT / 100U)
+                  : ((length > SEQ_NOTE_GAP_MS) ? (length - SEQ_NOTE_GAP_MS) : length);
+  arpeggio_spacing = step_ms * SEQ_ARPEGGIO_SPACING_PERCENT / 100U;
+
+  note_count = 0U;
+  notes_started = 0U;
+  if (event->note != MUSIC_REST)
+  {
+    notes[note_count++] = event->note;
+    if ((event->flags & MUSIC_ARPEGGIO) != 0U)
+    {
+      notes[note_count++] = event->arpeggio[0];
+      notes[note_count++] = event->arpeggio[1];
+    }
+  }
+
+  if (sink.event_start != NULL)
+  {
+    Sequencer_EventInfo info;
+
+    info.time = time;
+    info.bar = bar_number;
+    info.step = step;
+    info.step_ms = step_ms;
+    info.velocity = velocity;
+    info.event = event;
+    sink.event_start(sink.ctx, &info);
+  }
+
+  if (note_count > 0U)
+  {
+    StartNote(0U);
+    notes_started = 1U;
+  }
+}
+
+void Sequencer_Update(uint32_t now)
+{
+  if (running == 0U)
+  {
+    return;
+  }
+
+  for (uint8_t i = 0U; (i < SEQ_MAX_CATCH_UP_STEPS) && (Rhythm_Update(now) != 0U); i++)
+  {
+    StepEvent(Rhythm_GetStepTime(), Rhythm_GetStep());
+  }
+
+  if (note_count == 0U)
+  {
+    return;
+  }
+
+  /* Unsigned subtraction stays correct when the time counter wraps */
+  uint32_t elapsed = now - event_start_time;
+
+  while ((notes_started < note_count) &&
+         (elapsed >= arpeggio_spacing * notes_started) && (elapsed < note_length))
+  {
+    StartNote(notes_started);
+    notes_started++;
+  }
+  if ((sounding != 0U) && (elapsed >= note_length))
+  {
+    ReleaseAll();
+  }
+}

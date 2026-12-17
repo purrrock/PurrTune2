@@ -45,6 +45,11 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Platform/diag.c
+    Platform/music_console.c
+    Composer/composer.c
+    Music/rhythm.c
+    Music/sequencer.c
+    Music/music_log.c
     # Следующие шаги плана добавляют сюда:
     #   A4: Audio/audio_halves.c, Audio/audio.c, Audio/audio_i2s.c
     #   B1/B2: Synth/PurrMidi/epiano_synth.cpp, Synth/synth_adapter.cpp
