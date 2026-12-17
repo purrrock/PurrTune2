@@ -50,9 +50,11 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Music/rhythm.c
     Music/sequencer.c
     Music/voice_manager.c
+    Audio/audio_i2s.c
+    Audio/test_tone.c
     Music/music_log.c
     # Следующие шаги плана добавляют сюда:
-    #   A4: Audio/audio_halves.c, Audio/audio.c, Audio/audio_i2s.c
+    #   A4: Audio/audio_halves.c, Audio/audio.c
     #   B1/B2: Synth/PurrMidi/epiano_synth.cpp, Synth/synth_adapter.cpp
 )
 

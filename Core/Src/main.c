@@ -27,6 +27,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdint.h>
+#include "audio_i2s.h"
 #include "diag.h"
 #include "composer.h"
 #include "music_console.h"
@@ -105,8 +106,17 @@ int main(void)
   Diag_Init();
   Diag_Printf("\r\nPurrTune2 boot, SYSCLK=%lu Hz, seed 0x%08lX\r\n",
               (unsigned long)SystemCoreClock, (unsigned long)COMPOSER_SEED);
+#if AUDIO_TEST_TONE
+  if (AudioI2S_StartTestTone() != 0u) {
+    Diag_Printf("I2S DMA start failed\r\n");
+    Error_Handler();
+  }
+  Diag_Printf("Test tone 440 Hz, I2S started: sample rate %lu Hz\r\n",
+              (unsigned long)AudioI2S_GetSampleRate());
+#else
   Sequencer_Init(COMPOSER_SEED, MusicConsole_GetSink());
   Sequencer_Start(HAL_GetTick());
+#endif
   last_report_ms = HAL_GetTick();
   last_report_cycles = Diag_Cycles();
   /* USER CODE END 2 */
@@ -120,7 +130,9 @@ int main(void)
     /* USER CODE BEGIN 3 */
     uint32_t now_ms = HAL_GetTick();
 
+#if !AUDIO_TEST_TONE
     Sequencer_Update(now_ms);
+#endif
 
     if ((now_ms - last_blink_ms) >= 500u) {
       last_blink_ms = now_ms;
@@ -140,9 +152,10 @@ int main(void)
       for (unsigned p = 0u; p < (unsigned)VOICE_PART_COUNT; p++) {
         dropped += voices->refused_budget[p];
       }
-      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu\r\n",
+      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu, dma=%lu err=%lu\r\n",
                   (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed,
-                  (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped);
+                  (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped,
+                  (unsigned long)AudioI2S_GetDmaCount(), (unsigned long)AudioI2S_GetErrorCount());
     }
   }
   /* USER CODE END 3 */
