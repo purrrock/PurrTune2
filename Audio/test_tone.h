@@ -29,6 +29,13 @@ extern "C" {
  * The first sample is 0, so the start of playback has no step. */
 void TestTone_Fill(int16_t *stereo);
 
+/* Fill the internal table once and restart the tone from phase 0 */
+void TestTone_Init(void);
+
+/* Audio render callback (see audio.h): the next `frames` frames of the tone, in blocks of any
+ * size. The blocks join without a step. Call TestTone_Init() first. */
+void TestTone_Render(int16_t *stereo, uint32_t frames);
+
 #ifdef __cplusplus
 }
 #endif

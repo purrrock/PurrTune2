@@ -27,8 +27,10 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdint.h>
+#include "audio.h"
 #include "audio_i2s.h"
 #include "diag.h"
+#include "test_tone.h"
 #include "composer.h"
 #include "music_console.h"
 #include "sequencer.h"
@@ -64,6 +66,12 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+/* Cycle counter for the audio engine: it measures the render time with it */
+static uint32_t AudioCycles(void)
+{
+  return Diag_Cycles();
+}
 
 /* USER CODE END 0 */
 
@@ -106,14 +114,20 @@ int main(void)
   Diag_Init();
   Diag_Printf("\r\nPurrTune2 boot, SYSCLK=%lu Hz, seed 0x%08lX\r\n",
               (unsigned long)SystemCoreClock, (unsigned long)COMPOSER_SEED);
-#if AUDIO_TEST_TONE
-  if (AudioI2S_StartTestTone() != 0u) {
-    Diag_Printf("I2S DMA start failed\r\n");
-    Error_Handler();
+  {
+    /* Audio engine: the render is still the 440 Hz test tone, the synthesizer comes with step B2 */
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, TestTone_Render};
+    TestTone_Init();
+    Audio_Init(&audio_config);
+    if (AudioI2S_Start(Audio_GetBuffer(), AUDIO_BUFFER_VALUES) != 0u) {
+      Diag_Printf("I2S DMA start failed\r\n");
+      Error_Handler();
+    }
+    Diag_Printf("Audio started: sample rate %lu Hz, block %u frames, budget %lu cycles\r\n",
+                (unsigned long)AudioI2S_GetSampleRate(), (unsigned)AUDIO_HALF_FRAMES,
+                (unsigned long)(audio_config.cycles_per_frame * AUDIO_HALF_FRAMES));
   }
-  Diag_Printf("Test tone 440 Hz, I2S started: sample rate %lu Hz\r\n",
-              (unsigned long)AudioI2S_GetSampleRate());
-#else
+#if !AUDIO_TEST_TONE
   Sequencer_Init(COMPOSER_SEED, MusicConsole_GetSink());
   Sequencer_Start(HAL_GetTick());
 #endif
@@ -152,10 +166,21 @@ int main(void)
       for (unsigned p = 0u; p < (unsigned)VOICE_PART_COUNT; p++) {
         dropped += voices->refused_budget[p];
       }
-      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu, dma=%lu err=%lu\r\n",
+      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu\r\n",
                   (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed,
-                  (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped,
-                  (unsigned long)AudioI2S_GetDmaCount(), (unsigned long)AudioI2S_GetErrorCount());
+                  (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped);
+      Audio_Stats audio;
+      Audio_GetStats(&audio);
+      Diag_Printf("@ audio: blocks=%lu late=%lu silent=%lu (stale=%lu shed=%lu) err=%lu\r\n",
+                  (unsigned long)audio.blocks, (unsigned long)audio.late, (unsigned long)audio.silent,
+                  (unsigned long)audio.stale, (unsigned long)audio.shed,
+                  (unsigned long)AudioI2S_GetErrorCount());
+      Diag_Printf("@ render: max=%lu cyc (%lu%%) avg=%lu cyc (%lu%%) >80%%=%lu >100%%=%lu\r\n",
+                  (unsigned long)audio.max_cycles,
+                  (unsigned long)(audio.max_cycles / (audio.budget_cycles / 100u)),
+                  (unsigned long)audio.avg_cycles,
+                  (unsigned long)(audio.avg_cycles / (audio.budget_cycles / 100u)),
+                  (unsigned long)audio.over80, (unsigned long)audio.over100);
     }
   }
   /* USER CODE END 3 */

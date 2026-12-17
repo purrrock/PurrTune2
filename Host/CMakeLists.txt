@@ -43,6 +43,10 @@ target_include_directories(purrtune_test_tone PUBLIC ${ROOT}/Audio)
 add_library(purrtune_audio_halves STATIC ${ROOT}/Audio/audio_halves.c)
 target_include_directories(purrtune_audio_halves PUBLIC ${ROOT}/Audio)
 
+# Аудиодвижок: половины буфера, рендер, защита от перегрузки
+add_library(purrtune_audio STATIC ${ROOT}/Audio/audio.c)
+target_link_libraries(purrtune_audio PUBLIC purrtune_audio_halves)
+
 add_library(purrtune_epiano STATIC ${ROOT}/Synth/PurrMidi/epiano_synth.cpp)
 target_include_directories(purrtune_epiano PUBLIC ${ROOT}/Synth/PurrMidi)
 if(NOT MSVC)
@@ -63,5 +67,6 @@ purrtune_test(test_composer purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
 purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_test_tone purrtune_test_tone)
+purrtune_test(test_audio purrtune_audio)
 purrtune_test(test_audio_halves purrtune_audio_halves Threads::Threads)
 purrtune_test(test_epiano_host purrtune_epiano)

@@ -50,11 +50,12 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Music/rhythm.c
     Music/sequencer.c
     Music/voice_manager.c
+    Audio/audio.c
+    Audio/audio_halves.c
     Audio/audio_i2s.c
     Audio/test_tone.c
     Music/music_log.c
     # Следующие шаги плана добавляют сюда:
-    #   A4: Audio/audio_halves.c, Audio/audio.c
     #   B1/B2: Synth/PurrMidi/epiano_synth.cpp, Synth/synth_adapter.cpp
 )
 
@@ -76,9 +77,10 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno
 # и в Debug, и в Release: общий Release у проекта -Os, а Debug -O0, на которых нагрузку не измерить.
 # Источниковое COMPILE_OPTIONS идёт после CMAKE_<LANG>_FLAGS_<CONFIG>, поэтому -O2 перекрывает -Os/-O0.
-# Список заполняется по мере появления файлов (шаги A4, B1, B2).
+# Список заполняется по мере появления файлов (шаги B1, B2).
 set(PURRTUNE_HOT_SOURCES
-    # ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
     # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
     # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
 )

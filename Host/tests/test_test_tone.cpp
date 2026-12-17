@@ -66,6 +66,33 @@ void test_accuracy() {
     CHECK(worst <= 1.0);
 }
 
+// Рендер для движка: блоки любого размера стыкуются без ступеньки и повторяют таблицу по кругу.
+void test_render_blocks() {
+    const auto ref = Make();
+    for (uint32_t block : {128u, 100u, 37u, 1200u, 1u}) {
+        TestTone_Init();
+        std::vector<int16_t> out(2 * block);
+        uint32_t frame = 0;
+        bool ok = true;
+        for (int i = 0; i < 3000 && ok; ++i) {
+            TestTone_Render(out.data(), block);
+            for (uint32_t n = 0; n < block; ++n, ++frame) {
+                const uint32_t k = frame % TEST_TONE_FRAMES;
+                ok = ok && out[2 * n] == ref[2 * k] && out[2 * n + 1] == ref[2 * k + 1];
+            }
+        }
+        CHECK(ok);
+    }
+    // Init начинает с фазы 0
+    TestTone_Init();
+    std::vector<int16_t> a(2 * 50);
+    TestTone_Render(a.data(), 50);
+    TestTone_Init();
+    std::vector<int16_t> b(2 * 50);
+    TestTone_Render(b.data(), 50);
+    CHECK(a == b && a[0] == 0);
+}
+
 }  // namespace
 
 int main() {
@@ -73,5 +100,6 @@ int main() {
     test_frequency_and_dc();
     test_no_seam();
     test_accuracy();
+    test_render_blocks();
     return purrmidi_test::Finish("test_test_tone");
 }

@@ -26,3 +26,25 @@ void TestTone_Fill(int16_t *stereo)
     stereo[2U * n + 1U] = sample;
   }
 }
+
+static int16_t table[2U * TEST_TONE_FRAMES];
+static uint32_t position;  /* frame of the table to play next */
+
+void TestTone_Init(void)
+{
+  TestTone_Fill(table);
+  position = 0U;
+}
+
+void TestTone_Render(int16_t *stereo, uint32_t frames)
+{
+  for (uint32_t n = 0U; n < frames; n++)
+  {
+    stereo[2U * n] = table[2U * position];
+    stereo[2U * n + 1U] = table[2U * position + 1U];
+    if (++position >= TEST_TONE_FRAMES)
+    {
+      position = 0U;
+    }
+  }
+}

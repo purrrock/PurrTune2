@@ -5,20 +5,15 @@
   ******************************************************************************
   */
 #include "audio_i2s.h"
+#include "audio.h"
 #include "i2s.h"
-#include "test_tone.h"
 
-/* 2 * 1200 16-bit values: 4800 bytes in the ordinary SRAM */
-static int16_t tone_buffer[2U * TEST_TONE_FRAMES];
-static volatile uint32_t dma_count;
 static volatile uint32_t error_count;
 
-uint8_t AudioI2S_StartTestTone(void)
+uint8_t AudioI2S_Start(int16_t *buffer, uint32_t values)
 {
-  TestTone_Fill(tone_buffer);
   /* For 16-bit data the size is counted in 16-bit values: both channels of every frame */
-  return (HAL_I2S_Transmit_DMA(&hi2s2, (uint16_t *)tone_buffer, 2U * TEST_TONE_FRAMES) == HAL_OK)
-           ? 0U : 1U;
+  return (HAL_I2S_Transmit_DMA(&hi2s2, (uint16_t *)buffer, (uint16_t)values) == HAL_OK) ? 0U : 1U;
 }
 
 uint32_t AudioI2S_GetSampleRate(void)
@@ -36,27 +31,34 @@ uint32_t AudioI2S_GetSampleRate(void)
   return (clock + denominator / 2U) / denominator;
 }
 
-uint32_t AudioI2S_GetDmaCount(void)
-{
-  return dma_count;
-}
-
 uint32_t AudioI2S_GetErrorCount(void)
 {
   return error_count;
 }
 
-/* The callbacks run in the DMA interrupt: they only count */
+/* DMA interrupt (priority 0): tell the engine which half was played, render in PendSV.
+ * Half transfer -> the first half is free; transfer complete -> the second one. */
+static void RequestHalf(unsigned half)
+{
+  Audio_OnHalfDone(half);
+  SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;
+  __DSB();
+}
+
 void HAL_I2S_TxHalfCpltCallback(I2S_HandleTypeDef *hi2s)
 {
-  (void)hi2s;
-  dma_count++;
+  if (hi2s->Instance == SPI2)
+  {
+    RequestHalf(0U);
+  }
 }
 
 void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s)
 {
-  (void)hi2s;
-  dma_count++;
+  if (hi2s->Instance == SPI2)
+  {
+    RequestHalf(1U);
+  }
 }
 
 void HAL_I2S_ErrorCallback(I2S_HandleTypeDef *hi2s)
