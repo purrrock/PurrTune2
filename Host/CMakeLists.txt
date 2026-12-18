@@ -53,6 +53,16 @@ if(NOT MSVC)
     target_compile_options(purrtune_epiano PRIVATE -O2 -fno-math-errno)
 endif()
 
+# Адаптер синтезатора
+add_library(purrtune_synth STATIC ${ROOT}/Synth/synth_adapter.cpp)
+target_include_directories(purrtune_synth PUBLIC ${ROOT}/Synth)
+target_link_libraries(purrtune_synth PUBLIC purrtune_epiano)
+
+# Тестовая мелодия (шаг B3)
+add_library(purrtune_test_melody STATIC ${ROOT}/Music/test_melody.c)
+target_include_directories(purrtune_test_melody PUBLIC ${ROOT}/Music)
+target_link_libraries(purrtune_test_melody PUBLIC purrtune_synth)
+
 find_package(Threads REQUIRED)
 enable_testing()
 
@@ -70,3 +80,9 @@ purrtune_test(test_test_tone purrtune_test_tone)
 purrtune_test(test_audio purrtune_audio)
 purrtune_test(test_audio_halves purrtune_audio_halves Threads::Threads)
 purrtune_test(test_epiano_host purrtune_epiano)
+purrtune_test(test_synth_adapter purrtune_synth)
+purrtune_test(test_test_melody purrtune_test_melody)
+
+# Тестовая мелодия на E-Piano в WAV, чтобы послушать на ПК: purrtune_melody_wav out.wav [кругов]
+add_executable(purrtune_melody_wav melody_wav.cpp)
+target_link_libraries(purrtune_melody_wav PRIVATE purrtune_test_melody)

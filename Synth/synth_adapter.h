@@ -1,0 +1,45 @@
+/**
+  ******************************************************************************
+  * @file    synth_adapter.h
+  * @brief   One interface to the sound engine (E-Piano now)
+  *
+  *          The composer and the sequencer know only these functions, so the
+  *          engine can be replaced (step G) without touching them.
+  *
+  *          Contexts: Synth_Init, Synth_NoteOn, Synth_NoteOff and
+  *          Synth_AllNotesOff are called from ONE context (the events go to the
+  *          engine through a lock-free queue made for a single producer).
+  *          Synth_Render is called from PendSV (see audio.h).
+  ******************************************************************************
+  */
+#ifndef SYNTH_ADAPTER_H
+#define SYNTH_ADAPTER_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Start the engine; nothing sounds. Call before the audio starts. */
+void Synth_Init(void);
+
+/* velocity 1..127; velocity 0 is a note off */
+void Synth_NoteOn(uint8_t note, uint8_t velocity);
+void Synth_NoteOff(uint8_t note);
+
+/* Release every note (MIDI All Notes Off): the notes fade out with their release, no click */
+void Synth_AllNotesOff(void);
+
+/* Audio render callback (Audio_RenderFn): `frames` frames of interleaved L, R 16-bit samples */
+void Synth_Render(int16_t *stereo, uint32_t frames);
+
+/* Diagnostics: events lost because the queue was full; voices that sound now */
+uint32_t Synth_GetDroppedEvents(void);
+uint32_t Synth_GetActiveVoices(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* SYNTH_ADAPTER_H */

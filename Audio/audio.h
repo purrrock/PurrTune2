@@ -34,6 +34,10 @@ extern "C" {
 #define AUDIO_BUFFER_FRAMES  (2U * AUDIO_HALF_FRAMES)
 #define AUDIO_BUFFER_VALUES  (2U * AUDIO_BUFFER_FRAMES)    /* interleaved L, R: what the DMA counts */
 
+/* Render time is also counted per load class: the render tells how many voices sound
+ * (Audio_SetLoadClass), so the log shows the cost of 0, 1, 2 ... 8 voices (step B4) */
+#define AUDIO_LOAD_CLASSES   9U
+
 /* Renders `frames` frames of interleaved L, R 16-bit samples into `stereo` */
 typedef void (*Audio_RenderFn)(int16_t *stereo, uint32_t frames);
 
@@ -58,10 +62,17 @@ typedef struct
   uint32_t over80;         /* renders that used more than 80% of the budget */
   uint32_t over100;        /* renders that used more than the budget: each one costs silent blocks */
   uint32_t budget_cycles;  /* CPU cycles in one block */
+  uint32_t class_blocks[AUDIO_LOAD_CLASSES];       /* renders per load class */
+  uint32_t class_max_cycles[AUDIO_LOAD_CLASSES];   /* longest render per load class */
+  uint32_t class_avg_cycles[AUDIO_LOAD_CLASSES];   /* average render per load class */
 } Audio_Stats;
 
 /* Clear the buffer (silence from the first DMA cycle), the scheduler and the statistics */
 void Audio_Init(const Audio_Config *config);
+
+/* Called by the render callback: the load class (e.g. the number of sounding voices) of the block that it
+ * has just rendered. Values above AUDIO_LOAD_CLASSES - 1 count as the last class. */
+void Audio_SetLoadClass(uint32_t load_class);
 
 /* Change the render (the synthesizer, once it exists). Call from the main loop. */
 void Audio_SetRender(Audio_RenderFn render);

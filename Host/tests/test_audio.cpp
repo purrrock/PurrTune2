@@ -18,6 +18,7 @@ uint32_t g_clock;               // поддельный счётчик такт�
 uint32_t g_cost;                // сколько тактов "занимает" следующий рендер
 int g_render_calls;
 int16_t g_marker;               // чем рендер заполняет половину
+int g_class = -1;               // класс нагрузки, который рендер сообщает движку (-1: не сообщает)
 int16_t *g_last_dst;
 uint32_t g_last_frames;
 
@@ -29,6 +30,7 @@ void Render(int16_t *stereo, uint32_t frames) {
     g_last_frames = frames;
     for (uint32_t i = 0; i < 2 * frames; ++i) stereo[i] = g_marker;
     g_clock += g_cost;
+    if (g_class >= 0) Audio_SetLoadClass((uint32_t)g_class);
 }
 
 void Setup(Audio_RenderFn render = Render) {
@@ -36,6 +38,7 @@ void Setup(Audio_RenderFn render = Render) {
     g_cost = 1000;
     g_render_calls = 0;
     g_marker = 7;
+    g_class = -1;
     const Audio_Config cfg{Clock, kCyclesPerFrame, render};
     Audio_Init(&cfg);
 }
@@ -211,6 +214,50 @@ void test_stats_consistency() {
     CHECK(s.over80 >= s.over100);
 }
 
+// Классы нагрузки: время рендера считается отдельно для 0, 1, ... 8 голосов; тихие блоки не в счёте.
+void test_load_classes() {
+    Setup();
+    // без сообщения о классе всё идёт в класс 0
+    g_cost = 10000;
+    Tick(0);
+    CHECK(Stats().class_blocks[0] == 1 && Stats().class_max_cycles[0] == 10000);
+    // голоса 2: 20000 и 40000 тактов; голоса 4: 100000; класс больше 8 считается как 8
+    g_class = 2;
+    g_cost = 20000;
+    Tick(1);
+    g_cost = 40000;
+    Tick(0);
+    g_class = 4;
+    g_cost = 100000;
+    Tick(1);
+    g_class = 50;
+    g_cost = 120000;
+    Tick(0);
+    Audio_Stats s = Stats();
+    CHECK(s.class_blocks[0] == 1 && s.class_blocks[2] == 2 && s.class_blocks[4] == 1);
+    CHECK(s.class_blocks[8] == 1 && s.class_blocks[1] == 0);
+    CHECK(s.class_max_cycles[2] == 40000 && s.class_avg_cycles[2] == 30000);
+    CHECK(s.class_max_cycles[4] == 100000 && s.class_avg_cycles[4] == 100000);
+    CHECK(s.class_max_cycles[8] == 120000 && s.class_avg_cycles[8] == 120000);
+    CHECK(s.class_avg_cycles[1] == 0 && s.class_max_cycles[1] == 0);
+    // сумма по классам = число рендеров; тишина (опоздание, перегрузка) в классы не попадает
+    g_class = 3;
+    g_cost = kBudget * 2;                       // перегрузка: этот блок считается, два следующих - тишина
+    Tick(1);
+    g_cost = 1000;
+    Tick(0);
+    Tick(1);
+    Audio_OnHalfDone(0);
+    Audio_OnHalfDone(1);                        // опоздание: одна половина тишина
+    Audio_ProcessPending();
+    s = Stats();
+    uint32_t total = 0;
+    for (uint32_t c = 0; c < AUDIO_LOAD_CLASSES; ++c) total += s.class_blocks[c];
+    CHECK(total == s.rendered);
+    CHECK(s.silent == 3 && s.class_blocks[3] == 2);   // блок с перегрузкой и последний блок после опоздания
+    CHECK(s.class_max_cycles[3] == kBudget * 2);
+}
+
 }  // namespace
 
 int main() {
@@ -222,5 +269,6 @@ int main() {
     test_stale_half_is_silenced();
     test_no_render();
     test_stats_consistency();
+    test_load_classes();
     return purrmidi_test::Finish("test_audio");
 }

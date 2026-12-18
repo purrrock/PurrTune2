@@ -50,13 +50,15 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Music/rhythm.c
     Music/sequencer.c
     Music/voice_manager.c
+    Music/test_melody.c
     Audio/audio.c
     Audio/audio_halves.c
     Audio/audio_i2s.c
     Audio/test_tone.c
+    Synth/PurrMidi/epiano_synth.cpp
+    Synth/synth_adapter.cpp
     Music/music_log.c
     # Следующие шаги плана добавляют сюда:
-    #   B1/B2: Synth/PurrMidi/epiano_synth.cpp, Synth/synth_adapter.cpp
 )
 
 # Add include paths
@@ -69,20 +71,25 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Music
 )
 
+# What the firmware plays: 0 test tone, 1 test melody on the E-Piano (default), 2 composer log
+# (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
+set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
+    AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
 )
 
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno
 # и в Debug, и в Release: общий Release у проекта -Os, а Debug -O0, на которых нагрузку не измерить.
 # Источниковое COMPILE_OPTIONS идёт после CMAKE_<LANG>_FLAGS_<CONFIG>, поэтому -O2 перекрывает -Os/-O0.
-# Список заполняется по мере появления файлов (шаги B1, B2).
+# Реверб (шаг E5) добавится сюда же.
 set(PURRTUNE_HOT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
-    # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
-    # ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
 )
 if(PURRTUNE_HOT_SOURCES)
     set_source_files_properties(${PURRTUNE_HOT_SOURCES}

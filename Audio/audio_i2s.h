@@ -17,10 +17,13 @@
 extern "C" {
 #endif
 
-/* 1: main() runs only the audio test (the render is the 440 Hz tone) and no composer;
- * 0: the composer log runs in the main loop too, a load for the audio. Override with -DAUDIO_TEST_TONE=0 */
-#ifndef AUDIO_TEST_TONE
-#define AUDIO_TEST_TONE  1
+/* What the firmware plays (main.c). Set with the CMake option PURRTUNE_AUDIO_SOURCE, e.g.
+ * cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0, or edit the default here. */
+#define AUDIO_SOURCE_TONE         0  /* 440 Hz sine: the check of the I2S path (steps A3, A4) */
+#define AUDIO_SOURCE_TEST_MELODY  1  /* the test melody on the E-Piano, no composer (step B3) */
+#define AUDIO_SOURCE_COMPOSER     2  /* the composer log in the main loop; the E-Piano is silent until step C4 */
+#ifndef AUDIO_SOURCE
+#define AUDIO_SOURCE  AUDIO_SOURCE_TEST_MELODY
 #endif
 
 /* Start the circular DMA over `values` 16-bit values (both channels counted). Returns 0 on success. */

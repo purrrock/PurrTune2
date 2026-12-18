@@ -30,6 +30,8 @@
 #include "audio.h"
 #include "audio_i2s.h"
 #include "diag.h"
+#include "synth_adapter.h"
+#include "test_melody.h"
 #include "test_tone.h"
 #include "composer.h"
 #include "music_console.h"
@@ -73,6 +75,24 @@ static uint32_t AudioCycles(void)
   return Diag_Cycles();
 }
 
+/* Render callbacks of the audio engine. They run in PendSV, next to Synth_Render: the notes and the render
+ * are in the same context. After the render they tell the engine how many voices sound (load class). */
+#if AUDIO_SOURCE != AUDIO_SOURCE_TONE
+static void SynthRender(int16_t *stereo, uint32_t frames)
+{
+  Synth_Render(stereo, frames);
+  Audio_SetLoadClass(Synth_GetActiveVoices());
+}
+#endif
+
+#if AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
+static void MelodyRender(int16_t *stereo, uint32_t frames)
+{
+  TestMelody_Update(frames);  /* the events of the script, counted in rendered frames */
+  SynthRender(stereo, frames);
+}
+#endif
+
 /* USER CODE END 0 */
 
 /**
@@ -115,9 +135,19 @@ int main(void)
   Diag_Printf("\r\nPurrTune2 boot, SYSCLK=%lu Hz, seed 0x%08lX\r\n",
               (unsigned long)SystemCoreClock, (unsigned long)COMPOSER_SEED);
   {
-    /* Audio engine: the render is still the 440 Hz test tone, the synthesizer comes with step B2 */
-    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, TestTone_Render};
+    /* Audio engine. The render depends on AUDIO_SOURCE (see audio_i2s.h) */
+#if AUDIO_SOURCE == AUDIO_SOURCE_TONE
     TestTone_Init();
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, TestTone_Render};
+#elif AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
+    const TestMelody_Sink melody_sink = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
+    Synth_Init();
+    TestMelody_Init(&melody_sink);
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, MelodyRender};
+#else
+    Synth_Init();
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, SynthRender};
+#endif
     Audio_Init(&audio_config);
     if (AudioI2S_Start(Audio_GetBuffer(), AUDIO_BUFFER_VALUES) != 0u) {
       Diag_Printf("I2S DMA start failed\r\n");
@@ -127,7 +157,7 @@ int main(void)
                 (unsigned long)AudioI2S_GetSampleRate(), (unsigned)AUDIO_HALF_FRAMES,
                 (unsigned long)(audio_config.cycles_per_frame * AUDIO_HALF_FRAMES));
   }
-#if !AUDIO_TEST_TONE
+#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
   Sequencer_Init(COMPOSER_SEED, MusicConsole_GetSink());
   Sequencer_Start(HAL_GetTick());
 #endif
@@ -144,7 +174,7 @@ int main(void)
     /* USER CODE BEGIN 3 */
     uint32_t now_ms = HAL_GetTick();
 
-#if !AUDIO_TEST_TONE
+#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
     Sequencer_Update(now_ms);
 #endif
 
@@ -181,6 +211,23 @@ int main(void)
                   (unsigned long)audio.avg_cycles,
                   (unsigned long)(audio.avg_cycles / (audio.budget_cycles / 100u)),
                   (unsigned long)audio.over80, (unsigned long)audio.over100);
+      /* Render time by the number of sounding voices (step B4): only the classes that occurred */
+      for (unsigned c = 0u; c < AUDIO_LOAD_CLASSES; c++) {
+        if (audio.class_blocks[c] != 0u) {
+          Diag_Printf("@ voices=%u: blocks=%lu max=%lu cyc (%lu%%) avg=%lu cyc (%lu%%)\r\n", c,
+                      (unsigned long)audio.class_blocks[c], (unsigned long)audio.class_max_cycles[c],
+                      (unsigned long)(audio.class_max_cycles[c] / (audio.budget_cycles / 100u)),
+                      (unsigned long)audio.class_avg_cycles[c],
+                      (unsigned long)(audio.class_avg_cycles[c] / (audio.budget_cycles / 100u)));
+        }
+      }
+#if AUDIO_SOURCE != AUDIO_SOURCE_TONE
+      Diag_Printf("@ synth: active voices=%lu, events dropped=%lu\r\n",
+                  (unsigned long)Synth_GetActiveVoices(), (unsigned long)Synth_GetDroppedEvents());
+#endif
+#if AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
+      Diag_Printf("@ melody: loops=%lu\r\n", (unsigned long)TestMelody_GetLoops());
+#endif
     }
   }
   /* USER CODE END 3 */
