@@ -1,0 +1,85 @@
+=~=~=~=~=~=~=~=~=~=~=~= PuTTY log 2026.12.18 18:58:17 =~=~=~=~=~=~=~=~=~=~=~=
+
+PurrTune2 boot, SYSCLK=100000000 Hz, seed 0x50555252
+Audio started: sample rate 48000 Hz, block 128 frames, budget 266624 cycles
+# t=10 s, cpu=99990 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=3754 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=96521 cyc (36%) avg=44445 cyc (16%) >80%=0 >100%=0
+@ voices=0: blocks=672 max=24251 cyc (9%) avg=14898 cyc (5%)
+@ voices=1: blocks=1634 max=51727 cyc (19%) avg=33503 cyc (12%)
+@ voices=2: blocks=694 max=54060 cyc (20%) avg=51614 cyc (19%)
+@ voices=4: blocks=754 max=96521 cyc (36%) avg=87892 cyc (32%)
+@ synth: active voices=4, events dropped=0
+@ melody: loops=0
+# t=20 s, cpu=99999 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=7504 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=64927 cyc (24%) >80%=0 >100%=0
+@ voices=0: blocks=1273 max=33440 cyc (12%) avg=14915 cyc (5%)
+@ voices=1: blocks=1720 max=51727 cyc (19%) avg=33517 cyc (12%)
+@ voices=2: blocks=775 max=78933 cyc (29%) avg=51683 cyc (19%)
+@ voices=3: blocks=82 max=78721 cyc (29%) avg=69989 cyc (26%)
+@ voices=4: blocks=1858 max=96987 cyc (36%) avg=87903 cyc (32%)
+@ voices=5: blocks=1193 max=124298 cyc (46%) avg=106093 cyc (39%)
+@ voices=6: blocks=603 max=126420 cyc (47%) avg=124197 cyc (46%)
+@ synth: active voices=0, events dropped=0
+@ melody: loops=0
+# t=30 s, cpu=100000 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=11254 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=58231 cyc (21%) >80%=0 >100%=0
+@ voices=0: blocks=2176 max=33440 cyc (12%) avg=14899 cyc (5%)
+@ voices=1: blocks=3017 max=51728 cyc (19%) avg=33525 cyc (12%)
+@ voices=2: blocks=1470 max=78933 cyc (29%) avg=51657 cyc (19%)
+@ voices=3: blocks=85 max=87975 cyc (32%) avg=70193 cyc (26%)
+@ voices=4: blocks=2710 max=97168 cyc (36%) avg=87971 cyc (32%)
+@ voices=5: blocks=1193 max=124298 cyc (46%) avg=106093 cyc (39%)
+@ voices=6: blocks=603 max=126420 cyc (47%) avg=124197 cyc (46%)
+@ synth: active voices=1, events dropped=0
+@ melody: loops=1
+# t=40 s, cpu=100001 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=15005 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=60307 cyc (22%) >80%=0 >100%=0
+@ voices=0: blocks=3085 max=33440 cyc (12%) avg=14897 cyc (5%)
+@ voices=1: blocks=3432 max=51728 cyc (19%) avg=33517 cyc (12%)
+@ voices=2: blocks=1548 max=78933 cyc (29%) avg=51677 cyc (19%)
+@ voices=3: blocks=163 max=87975 cyc (32%) avg=70045 cyc (26%)
+@ voices=4: blocks=4414 max=97168 cyc (36%) avg=87941 cyc (32%)
+@ voices=5: blocks=1610 max=124298 cyc (46%) avg=106095 cyc (39%)
+@ voices=6: blocks=753 max=126420 cyc (47%) avg=124195 cyc (46%)
+@ synth: active voices=5, events dropped=0
+@ melody: loops=1
+# t=50 s, cpu=99998 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=18754 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=62752 cyc (23%) >80%=0 >100%=0
+@ voices=0: blocks=3822 max=33440 cyc (12%) avg=14892 cyc (5%)
+@ voices=1: blocks=3797 max=51728 cyc (19%) avg=33536 cyc (12%)
+@ voices=2: blocks=1953 max=78933 cyc (29%) avg=51680 cyc (19%)
+@ voices=3: blocks=170 max=87975 cyc (32%) avg=70193 cyc (26%)
+@ voices=4: blocks=5420 max=97168 cyc (36%) avg=87971 cyc (32%)
+@ voices=5: blocks=2386 max=124298 cyc (46%) avg=106094 cyc (39%)
+@ voices=6: blocks=1206 max=126420 cyc (47%) avg=124197 cyc (46%)
+@ synth: active voices=2, events dropped=0
+@ melody: loops=2
+# t=60 s, cpu=100000 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=22504 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=59967 cyc (22%) >80%=0 >100%=0
+@ voices=0: blocks=4766 max=33440 cyc (12%) avg=14894 cyc (5%)
+@ voices=1: blocks=5154 max=51728 cyc (19%) avg=33520 cyc (12%)
+@ voices=2: blocks=2323 max=78933 cyc (29%) avg=51672 cyc (19%)
+@ voices=3: blocks=214 max=87975 cyc (32%) avg=70152 cyc (26%)
+@ voices=4: blocks=6455 max=97168 cyc (36%) avg=87959 cyc (32%)
+@ voices=5: blocks=2386 max=124298 cyc (46%) avg=106094 cyc (39%)
+@ voices=6: blocks=1206 max=126420 cyc (47%) avg=124197 cyc (46%)
+@ synth: active voices=3, events dropped=0
+@ melody: loops=2
+# t=70 s, cpu=100000 kHz, button=0, voices max=0/8 dropped=0
+@ audio: blocks=26254 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=126420 cyc (47%) avg=64149 cyc (24%) >80%=0 >100%=0
+@ voices=0: blocks=5279 max=33440 cyc (12%) avg=14896 cyc (5%)
+@ voices=1: blocks=5164 max=51728 cyc (19%) avg=33524 cyc (12%)
+@ voices=2: blocks=2327 max=78933 cyc (29%) avg=51691 cyc (19%)
+@ voices=3: blocks=252 max=87975 cyc (32%) avg=70127 cyc (26%)
+@ voices=4: blocks=7844 max=97168 cyc (36%) avg=87974 cyc (32%)
+@ voices=5: blocks=3579 max=124298 cyc (46%) avg=106093 cyc (39%)
+@ voices=6: blocks=1809 max=126420 cyc (47%) avg=124197 cyc (46%)
+@ synth: active voices=4, events dropped=0
+@ melody: loops=2
