@@ -56,9 +56,21 @@ typedef struct
   void *ctx;
 } Sequencer_Sink;
 
+/* Where the bars come from. Fills `events` (COMPOSER_MAX_EVENTS places) and `info`, returns the number of events, or 0
+ * if there is no bar ready (the queue of the main loop ran dry). The default source is the composer itself. */
+typedef uint8_t (*Sequencer_BarSource)(Music_Event *events, Composer_BarInfo *info);
+
 /* Reset the composer with the seed, set the sink (copied) and reset the voice
- * manager (default budgets, statistics cleared) */
+ * manager (default budgets, statistics cleared). The bar source is the composer. */
 void Sequencer_Init(uint32_t seed, const Sequencer_Sink *sink);
+
+/* Take the bars from `source` instead of the composer (NULL: back to the composer). Call after Sequencer_Init().
+ * If the source has no bar when one is due, the sequencer plays one bar of silence and counts it
+ * (Sequencer_GetUnderruns): it never waits and never leaves a note hanging. */
+void Sequencer_SetBarSource(Sequencer_BarSource source);
+
+/* Bars of silence played because the source had no bar ready */
+uint32_t Sequencer_GetUnderruns(void);
 
 /* Start the step clock; the first event starts at the next Sequencer_Update() */
 void Sequencer_Start(uint32_t now);

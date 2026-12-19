@@ -33,6 +33,41 @@ static uint8_t notes_started;
 static uint8_t sounding;         /* bit n: notes[n] is on */
 static uint8_t velocity;
 static uint8_t in_pause;
+static Sequencer_BarSource bar_source;   /* NULL: the composer */
+static uint32_t underruns;
+
+/* One bar of silence for an empty source: a rest of 16 steps at the nominal tempo */
+static uint8_t SilentBar(Music_Event *out, Composer_BarInfo *info)
+{
+  out[0].note = MUSIC_REST;
+  out[0].arpeggio[0] = 0U;
+  out[0].arpeggio[1] = 0U;
+  out[0].steps = 16U;
+  out[0].flags = 0U;
+  out[0].stretch = 100U;
+  info->kind = COMPOSER_BAR_PAUSE;
+  info->composition = 0U;
+  info->part = COMPOSER_NONE;
+  info->bar = COMPOSER_NONE;
+  info->chord = COMPOSER_NONE;
+  info->tempo = 100U;
+  underruns++;
+  return 1U;
+}
+
+static uint8_t NextBar(Music_Event *out, Composer_BarInfo *info)
+{
+  uint8_t count;
+
+  if (bar_source == NULL)
+  {
+    count = Composer_NextBar(out);
+    Composer_GetBarInfo(info);
+    return count;
+  }
+  count = bar_source(out, info);
+  return (count != 0U) ? count : SilentBar(out, info);
+}
 
 static void StartNote(uint8_t index)
 {
@@ -88,6 +123,18 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
   sounding = 0U;
   in_pause = 0U;
   running = 0U;
+  bar_source = NULL;
+  underruns = 0U;
+}
+
+void Sequencer_SetBarSource(Sequencer_BarSource source)
+{
+  bar_source = source;
+}
+
+uint32_t Sequencer_GetUnderruns(void)
+{
+  return underruns;
 }
 
 void Sequencer_Start(uint32_t now)
@@ -122,10 +169,9 @@ static void StepEvent(uint32_t time, uint8_t step)
   {
     Composer_BarInfo info;
 
-    event_count = Composer_NextBar(events);
+    event_count = NextBar(events, &info);
     event_index = 0U;
     bar_number++;
-    Composer_GetBarInfo(&info);
     if (sink.bar_start != NULL)
     {
       sink.bar_start(sink.ctx, bar_number, &info);

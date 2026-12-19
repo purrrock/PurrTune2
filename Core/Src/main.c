@@ -35,6 +35,7 @@
 #include "test_stress.h"
 #include "test_tone.h"
 #include "composer.h"
+#include "live_player.h"
 #include "music_console.h"
 #include "sequencer.h"
 #include "voice_manager.h"
@@ -90,6 +91,14 @@ static void SynthRender(int16_t *stereo, uint32_t frames)
 static void MelodyRender(int16_t *stereo, uint32_t frames)
 {
   TestMelody_Update(frames);  /* the events of the script, counted in rendered frames */
+  SynthRender(stereo, frames);
+}
+#endif
+
+#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
+static void ComposerRender(int16_t *stereo, uint32_t frames)
+{
+  LivePlayer_Render(frames);  /* the sequencer starts and stops the notes of this block (time = audio frames) */
   SynthRender(stereo, frames);
 }
 #endif
@@ -159,8 +168,13 @@ int main(void)
     TestStress_Init(&stress_sink);
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, StressRender};
 #else
+    /* The composer plays on the E-Piano: bars are composed here in the main loop and played from PendSV */
+    const LivePlayer_Engine live_engine = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
     Synth_Init();
-    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, SynthRender};
+    LivePlayer_Init(COMPOSER_SEED, &live_engine);
+    LivePlayer_Produce();  /* the queue is full before the first block is played */
+    LivePlayer_Start();
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, ComposerRender};
 #endif
 #if AUDIO_SOURCE != AUDIO_SOURCE_TONE
     /* The clock lets the synthesizer time its reverb and switch it off if the engine takes too long */
@@ -175,10 +189,6 @@ int main(void)
                 (unsigned long)AudioI2S_GetSampleRate(), (unsigned)AUDIO_HALF_FRAMES,
                 (unsigned long)(audio_config.cycles_per_frame * AUDIO_HALF_FRAMES));
   }
-#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
-  Sequencer_Init(COMPOSER_SEED, MusicConsole_GetSink());
-  Sequencer_Start(HAL_GetTick());
-#endif
   last_report_ms = HAL_GetTick();
   last_report_cycles = Diag_Cycles();
   /* USER CODE END 2 */
@@ -193,7 +203,8 @@ int main(void)
     uint32_t now_ms = HAL_GetTick();
 
 #if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
-    Sequencer_Update(now_ms);
+    LivePlayer_Produce();                                /* compose bars ahead */
+    (void)LivePlayer_DrainLog(MusicConsole_GetSink());   /* print what was played (blocks on the UART) */
 #endif
 
     if ((now_ms - last_blink_ms) >= 500u) {
@@ -261,6 +272,14 @@ int main(void)
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
       Diag_Printf("@ melody: loops=%lu\r\n", (unsigned long)TestMelody_GetLoops());
+#endif
+#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
+      LivePlayer_Stats live;
+      LivePlayer_GetStats(&live);
+      Diag_Printf("@ composer: bars=%lu queued=%lu underruns=%lu log_dropped=%lu music_time=%lu ms\r\n",
+                  (unsigned long)live.bars_produced, (unsigned long)live.queued_bars,
+                  (unsigned long)live.underruns, (unsigned long)live.log_dropped,
+                  (unsigned long)live.time_ms);
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_STRESS
       Diag_Printf("@ stress: loops=%lu\r\n", (unsigned long)TestStress_GetLoops());

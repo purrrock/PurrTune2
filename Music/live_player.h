@@ -1,0 +1,68 @@
+/**
+  ******************************************************************************
+  * @file    live_player.h
+  * @brief   The composer playing on the sound engine, in three contexts
+  *
+  *          Ties the pieces together so that nothing waits for anything:
+  *            main loop  LivePlayer_Produce()   composes bars ahead into the
+  *                                              bar queue; LivePlayer_DrainLog()
+  *                                              prints what was played
+  *            PendSV     LivePlayer_Render()    the sequencer starts and stops
+  *                                              the notes of the block that is
+  *                                              about to be rendered
+  *          The time is the audio time (music_clock.h): the notes start on a
+  *          block boundary (2.67 ms at 128 frames) and the tempo cannot drift
+  *          against the sound. Pure C: the engine is given as three functions.
+  ******************************************************************************
+  */
+#ifndef LIVE_PLAYER_H
+#define LIVE_PLAYER_H
+
+#include <stdint.h>
+#include "sequencer.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct
+{
+  void (*note_on)(uint8_t note, uint8_t velocity);
+  void (*note_off)(uint8_t note);
+  void (*all_notes_off)(void);   /* may be NULL */
+} LivePlayer_Engine;
+
+typedef struct
+{
+  uint32_t bars_produced;   /* bars composed so far */
+  uint32_t queued_bars;     /* bars waiting for the sequencer */
+  uint32_t underruns;       /* bars of silence: the main loop did not compose in time (must stay 0) */
+  uint32_t log_dropped;     /* log records lost because the main loop did not print in time */
+  uint32_t time_ms;         /* music time */
+} LivePlayer_Stats;
+
+/* Seed the composer, reset the queue, the log, the clock and the sequencer. Nothing plays yet. */
+void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *engine);
+
+/* Main loop: compose bars until the queue is full. Call before LivePlayer_Start() and then in every pass. */
+void LivePlayer_Produce(void);
+
+/* Start the music clock: the first bar starts with the first rendered block */
+void LivePlayer_Start(void);
+
+/* PendSV, before the engine renders a block of `frames` frames: play the events that are due */
+void LivePlayer_Render(uint32_t frames);
+
+/* Release every sounding note (a stop, a track change) */
+void LivePlayer_AllNotesOff(void);
+
+/* Main loop: replay the played bars and events into `out` (the text log). Returns the number of records. */
+uint32_t LivePlayer_DrainLog(const Sequencer_Sink *out);
+
+void LivePlayer_GetStats(LivePlayer_Stats *stats);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* LIVE_PLAYER_H */

@@ -49,6 +49,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Composer/composer.c
     Music/rhythm.c
     Music/sequencer.c
+    Music/music_clock.c
+    Music/bar_queue.c
+    Music/seq_log.c
+    Music/live_player.c
     Music/voice_manager.c
     Music/script_player.c
     Music/test_melody.c
@@ -101,6 +105,14 @@ set(PURRTUNE_HOT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
+    # The sequencer runs in PendSV before every block
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/sequencer.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/rhythm.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/voice_manager.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/music_clock.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/bar_queue.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/seq_log.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/Music/live_player.c
 )
 if(PURRTUNE_HOT_SOURCES)
     set_source_files_properties(${PURRTUNE_HOT_SOURCES}
