@@ -24,8 +24,10 @@ typedef struct
 #define ALL_OFF(ms)        { (ms), EV_ALL_OFF, 0U, 0U }
 
 /* MIDI notes: A2 45, A3 57, B3 59, C4 60, D4 62, E4 64, F4 65, G4 67, A4 69, B4 71, C5 72, E5 76.
- * The velocities of the chords are low on purpose: the soft limiter of the E-Piano starts to work
- * when the sum of the voices passes 0.6 of the full scale, which a 4-note chord does at velocity ~58. */
+ * The soft limiter of the E-Piano is linear up to 0.6 of the full scale and distorts above it (the
+ * residual is -26 dB on the forte chord at full volume). With SYNTH_DEFAULT_VOLUME the 4-note chord
+ * reaches the knee at velocity ~120 and the 6-note section at ~100. The forte chord (velocity 100) is
+ * the loudest test of the headroom: it must stay clean. */
 /* The events MUST be in the order of their time: the player stops at the first one that is not due */
 static const Event script[] =
 {
@@ -61,7 +63,7 @@ static const Event script[] =
   OFF(19000, 72),
   OFF(19500, 45),    OFF(19500, 57),    OFF(19500, 60),    OFF(19500, 64),
 
-  /* 6. chord Am, forte, 4 voices; All Notes Off instead of the separate Note Offs */
+  /* 6. chord Am, forte, 4 voices (the headroom test); All Notes Off instead of the separate Note Offs */
   ON(20500, 57, 100), ON(20500, 60, 100), ON(20500, 64, 100), ON(20500, 69, 100),
   ALL_OFF(22500)
 };

@@ -17,7 +17,8 @@
   *            4. the same chord rolled up note by note (1, 2, 3, 4 voices);
   *            5. a bass, a 3-note pad and a melody with overlapping notes
   *               (6 voices at most);
-  *            6. a chord Am of 4 notes, forte, and All Notes Off.
+  *            6. a chord Am of 4 notes, forte (the headroom test: it must not
+  *               be distorted by the limiter), and All Notes Off.
   *
   *          Pure C, no hardware. The caller gives the functions that play the
   *          notes (the synth adapter), so the script is tested on the PC.

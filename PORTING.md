@@ -43,6 +43,8 @@
 | `Synth/synth_adapter.h/.cpp` | единый интерфейс движка (`Synth_Init/NoteOn/NoteOff/AllNotesOff/Render`, счётчики); сейчас E-Piano |
 | `Audio/audio.h/.c`          | аудиодвижок: половины буфера, PendSV, защита от перегрузки; опирается на `audio_halves` из PurrMidi |
 
+Громкость: `Synth_Init` ставит CC 7 = 60 (`SYNTH_DEFAULT_VOLUME`), чтобы аккорды forte не доходили до порога мягкого лимитера E-Piano (0,6 полной шкалы) и не искажались им; это штатный вход движка, копия не изменена. Подробности и измерения - `Plan.md`, шаг B3.
+
 Отличие от PurrMidi: `EnableFlushToZero()` вызывается в каждом блоке `Synth_Render` (как в `SynthEngine_FillStereoBuffer` PurrMidi), а не один раз при инициализации: бит FZ живёт в состоянии FPU контекста, который рендерит (PendSV), и при входе в исключение он берётся из FPDSCR. Один вызов в `Synth_Init` оставлен для контекста инициализации.
 
 ## Результаты сборки E-Piano под Cortex-M4F

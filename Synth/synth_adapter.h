@@ -21,12 +21,20 @@
 extern "C" {
 #endif
 
-/* Start the engine; nothing sounds. Call before the audio starts. */
+/* Output level after Synth_Init, as MIDI CC 7 (0..127, linear: 60 is 0.47, -6.5 dB). Chosen so that the loud
+ * chord of the test melody (4 notes, velocity 100: 1.17 of the full scale before the limiter at full volume)
+ * stays below the knee of the soft limiter (0.6) and is not distorted by it, see Plan.md, step B3. */
+#define SYNTH_DEFAULT_VOLUME  60U
+
+/* Start the engine at SYNTH_DEFAULT_VOLUME; nothing sounds. Call before the audio starts. */
 void Synth_Init(void);
 
 /* velocity 1..127; velocity 0 is a note off */
 void Synth_NoteOn(uint8_t note, uint8_t velocity);
 void Synth_NoteOff(uint8_t note);
+
+/* Output level, MIDI CC 7: 0..127 (127 is full level, which is 2.1 times louder than the default) */
+void Synth_SetVolume(uint8_t value);
 
 /* Release every note (MIDI All Notes Off): the notes fade out with their release, no click */
 void Synth_AllNotesOff(void);

@@ -191,6 +191,8 @@ int main(void)
       int button_pressed = (HAL_GPIO_ReadPin(BUTTON_GPIO_Port, BUTTON_Pin) == GPIO_PIN_RESET);
       last_report_ms = now_ms;
       last_report_cycles = cycles;
+#if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
+      /* The voice manager (step D1) works for the sequencer only: the test sources bypass it */
       const VoiceMgr_Stats *voices = VoiceMgr_GetStats();
       unsigned long dropped = (unsigned long)voices->refused_duplicate;
       for (unsigned p = 0u; p < (unsigned)VOICE_PART_COUNT; p++) {
@@ -199,6 +201,10 @@ int main(void)
       Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d, voices max=%u/%u dropped=%lu\r\n",
                   (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed,
                   (unsigned)voices->max_active, (unsigned)VOICEMGR_ENGINE_VOICES, dropped);
+#else
+      Diag_Printf("# t=%lu s, cpu=%lu kHz, button=%d\r\n",
+                  (unsigned long)(now_ms / 1000u), (unsigned long)cpu_khz, button_pressed);
+#endif
       Audio_Stats audio;
       Audio_GetStats(&audio);
       Diag_Printf("@ audio: blocks=%lu late=%lu silent=%lu (stale=%lu shed=%lu) err=%lu\r\n",

@@ -120,6 +120,27 @@ void test_eight_voices() {
     CHECK(Peak(b) < 32767);
 }
 
+// Громкость: по умолчанию аккорд из 4 нот forte остаётся в линейной части лимитера (0,6 шкалы), на полной
+// громкости (CC 7 = 127) лимитер уже сжимает; SetVolume масштабирует линейно, 0 даёт тишину.
+void test_volume() {
+    auto chord_peak = [](int volume) {
+        Synth_Init();
+        if (volume >= 0) Synth_SetVolume((uint8_t)volume);
+        for (uint8_t n : {57, 60, 64, 69}) Synth_NoteOn(n, 100);
+        return Peak(Render(24000));
+    };
+    constexpr int kKnee = 19660;
+    const int by_default = chord_peak(-1);
+    CHECK(by_default < kKnee && by_default > 8000);
+    CHECK(chord_peak(127) > kKnee);                       // полная громкость: лимитер работает
+    CHECK(chord_peak(SYNTH_DEFAULT_VOLUME) == by_default);
+    CHECK(chord_peak(0) == 0);
+    // линейность ниже порога: вдвое меньший CC даёт вдвое меньший пик (с точностью до округления)
+    const int half = chord_peak(SYNTH_DEFAULT_VOLUME / 2);
+    CHECK(std::abs(half * 2 - by_default) <= 8);
+    CHECK(chord_peak(200) == chord_peak(127));            // выше 127 обрезается
+}
+
 }  // namespace
 
 int main() {
@@ -130,5 +151,6 @@ int main() {
     test_block_sizes();
     test_init_resets();
     test_eight_voices();
+    test_volume();
     return purrmidi_test::Finish("test_synth_adapter");
 }

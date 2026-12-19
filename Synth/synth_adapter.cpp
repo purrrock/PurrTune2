@@ -9,6 +9,7 @@
 #include "synth_common.h"
 
 namespace {
+constexpr uint8_t kCcVolume = 7U;
 constexpr uint8_t kCcAllNotesOff = 123U;
 }
 
@@ -18,6 +19,12 @@ void Synth_Init(void)
 {
   synth::EnableFlushToZero();
   EPianoSynth_Init();
+  Synth_SetVolume(SYNTH_DEFAULT_VOLUME);
+}
+
+void Synth_SetVolume(uint8_t value)
+{
+  EPianoSynth_ControlChange(kCcVolume, (value > 127U) ? 127U : value);
 }
 
 void Synth_NoteOn(uint8_t note, uint8_t velocity)
