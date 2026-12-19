@@ -4,12 +4,8 @@
   * @brief   Test melody, see test_melody.h
   ******************************************************************************
   */
-#include <stddef.h>
+#include "script_player.h"
 #include "test_melody.h"
-
-#define FRAMES_PER_MS  48U   /* 48 kHz */
-
-typedef enum { EV_ON, EV_OFF, EV_ALL_OFF } EventType;
 
 typedef struct
 {
@@ -19,9 +15,9 @@ typedef struct
   uint8_t velocity;
 } Event;
 
-#define ON(ms, note, vel)  { (ms), EV_ON, (note), (vel) }
-#define OFF(ms, note)      { (ms), EV_OFF, (note), 0U }
-#define ALL_OFF(ms)        { (ms), EV_ALL_OFF, 0U, 0U }
+#define ON(ms, note, vel)  { (ms), SCRIPT_NOTE_ON, (note), (vel) }
+#define OFF(ms, note)      { (ms), SCRIPT_NOTE_OFF, (note), 0U }
+#define ALL_OFF(ms)        { (ms), SCRIPT_ALL_NOTES_OFF, 0U, 0U }
 
 /* MIDI notes: A2 45, A3 57, B3 59, C4 60, D4 62, E4 64, F4 65, G4 67, A4 69, B4 71, C5 72, E5 76.
  * The soft limiter of the E-Piano is linear up to 0.6 of the full scale and distorts above it (the
@@ -70,68 +66,36 @@ static const Event script[] =
 
 #define EVENT_COUNT  (sizeof script / sizeof script[0])
 
-static TestMelody_Sink sink;
-static uint32_t position;   /* frames since the start of the pass */
-static uint32_t next_event;
-static uint32_t loops;
-
-void TestMelody_Init(const TestMelody_Sink *new_sink)
+static void GetEvent(uint32_t index, ScriptEvent *out)
 {
-  sink = *new_sink;
-  position = 0U;
-  next_event = 0U;
-  loops = 0U;
+  out->at_ms = script[index].at_ms;
+  out->type = script[index].type;
+  out->note = script[index].note;
+  out->velocity = script[index].velocity;
 }
 
-static void Fire(const Event *e)
+static const ScriptDescription description =
 {
-  switch (e->type)
-  {
-    case EV_ON:
-      if (sink.note_on != NULL)
-      {
-        sink.note_on(e->note, e->velocity);
-      }
-      break;
-    case EV_OFF:
-      if (sink.note_off != NULL)
-      {
-        sink.note_off(e->note);
-      }
-      break;
-    default:
-      if (sink.all_notes_off != NULL)
-      {
-        sink.all_notes_off();
-      }
-      break;
-  }
+  GetEvent, (uint32_t)EVENT_COUNT, TEST_MELODY_LOOP_MS
+};
+
+static ScriptPlayer player;
+
+void TestMelody_Init(const TestMelody_Sink *sink)
+{
+  const ScriptSink script_sink = { sink->note_on, sink->note_off, sink->all_notes_off };
+
+  ScriptPlayer_Init(&player, &description, &script_sink);
 }
 
 void TestMelody_Update(uint32_t frames)
 {
-  const uint32_t loop_frames = TEST_MELODY_LOOP_MS * FRAMES_PER_MS;
-
-  /* The events that are due at the start of this block */
-  while ((next_event < EVENT_COUNT) && ((uint32_t)script[next_event].at_ms * FRAMES_PER_MS <= position))
-  {
-    Fire(&script[next_event]);
-    next_event++;
-  }
-
-  position += frames;
-  if (position >= loop_frames)
-  {
-    /* The pause at the end holds no events, so nothing is left to play before the next pass */
-    position -= loop_frames;
-    next_event = 0U;
-    loops++;
-  }
+  ScriptPlayer_Update(&player, frames);
 }
 
 uint32_t TestMelody_GetLoops(void)
 {
-  return loops;
+  return player.loops;
 }
 
 uint32_t TestMelody_GetEventCount(void)

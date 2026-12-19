@@ -50,7 +50,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Music/rhythm.c
     Music/sequencer.c
     Music/voice_manager.c
+    Music/script_player.c
     Music/test_melody.c
+    Music/test_stress.c
     Audio/audio.c
     Audio/audio_halves.c
     Audio/audio_i2s.c

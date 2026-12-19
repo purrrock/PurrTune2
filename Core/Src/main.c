@@ -32,6 +32,7 @@
 #include "diag.h"
 #include "synth_adapter.h"
 #include "test_melody.h"
+#include "test_stress.h"
 #include "test_tone.h"
 #include "composer.h"
 #include "music_console.h"
@@ -93,6 +94,14 @@ static void MelodyRender(int16_t *stereo, uint32_t frames)
 }
 #endif
 
+#if AUDIO_SOURCE == AUDIO_SOURCE_STRESS
+static void StressRender(int16_t *stereo, uint32_t frames)
+{
+  TestStress_Update(frames);
+  SynthRender(stereo, frames);
+}
+#endif
+
 /* USER CODE END 0 */
 
 /**
@@ -144,6 +153,11 @@ int main(void)
     Synth_Init();
     TestMelody_Init(&melody_sink);
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, MelodyRender};
+#elif AUDIO_SOURCE == AUDIO_SOURCE_STRESS
+    const TestStress_Sink stress_sink = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
+    Synth_Init();
+    TestStress_Init(&stress_sink);
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, StressRender};
 #else
     Synth_Init();
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, SynthRender};
@@ -233,6 +247,9 @@ int main(void)
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
       Diag_Printf("@ melody: loops=%lu\r\n", (unsigned long)TestMelody_GetLoops());
+#endif
+#if AUDIO_SOURCE == AUDIO_SOURCE_STRESS
+      Diag_Printf("@ stress: loops=%lu\r\n", (unsigned long)TestStress_GetLoops());
 #endif
     }
   }

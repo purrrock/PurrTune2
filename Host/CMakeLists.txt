@@ -59,7 +59,7 @@ target_include_directories(purrtune_synth PUBLIC ${ROOT}/Synth)
 target_link_libraries(purrtune_synth PUBLIC purrtune_epiano)
 
 # Тестовая мелодия (шаг B3)
-add_library(purrtune_test_melody STATIC ${ROOT}/Music/test_melody.c)
+add_library(purrtune_test_melody STATIC ${ROOT}/Music/test_melody.c ${ROOT}/Music/test_stress.c ${ROOT}/Music/script_player.c)
 target_include_directories(purrtune_test_melody PUBLIC ${ROOT}/Music)
 target_link_libraries(purrtune_test_melody PUBLIC purrtune_synth)
 
@@ -82,6 +82,7 @@ purrtune_test(test_audio_halves purrtune_audio_halves Threads::Threads)
 purrtune_test(test_epiano_host purrtune_epiano)
 purrtune_test(test_synth_adapter purrtune_synth)
 purrtune_test(test_test_melody purrtune_test_melody)
+purrtune_test(test_test_stress purrtune_test_melody)
 
 # Тестовая мелодия на E-Piano в WAV, чтобы послушать на ПК: purrtune_melody_wav out.wav [кругов]
 add_executable(purrtune_melody_wav melody_wav.cpp)
