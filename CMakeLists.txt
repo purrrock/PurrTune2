@@ -77,8 +77,9 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
 set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer")
 
-# Reverb from PurrMidi (step B5): 0 off (default until the decision), 1 built in (+38 KB RAM, CPU time).
-# PURRTUNE_REVERB_LEVEL is its depth 0..127 (20 = "a little"). Example:
+# Reverb from PurrMidi (step B5): 0 off (the decision: it takes a third of the time budget, 87k cycles of
+# a 267k block, and the worst case with it is 100.7%), 1 built in (+38 KB RAM).
+# PURRTUNE_REVERB_LEVEL is its depth 0..127 (20 = "a little"). CMake keeps the values in its cache. Example:
 #   cmake --preset Release -DPURRTUNE_REVERB=1 -DPURRTUNE_REVERB_LEVEL=30
 set(PURRTUNE_REVERB 0 CACHE STRING "Reverb: 0 off, 1 on")
 set(PURRTUNE_REVERB_LEVEL 20 CACHE STRING "Reverb depth 0..127")

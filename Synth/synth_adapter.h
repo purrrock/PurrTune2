@@ -27,7 +27,8 @@ extern "C" {
 #define SYNTH_DEFAULT_VOLUME  60U
 
 /* Reverb (step B5), from PurrMidi (Synth/PurrMidi/reverb.h). Built in only with SYNTH_REVERB_ENABLE=1 (CMake option
- * PURRTUNE_REVERB): it takes 38 KB of RAM and CPU time. Without it all the reverb functions do nothing.
+ * PURRTUNE_REVERB): it takes 38 KB of RAM and a third of the time of a block (87k of 267k cycles, step B5), so it
+ * is off in the firmware by decision. Without it all the reverb functions do nothing.
  * Level 0..127 is the MIDI CC 91 curve of PurrMidi: wet gain = 0.8 * (level / 127) ^ 1.25; 0 switches the effect
  * off (the output is the same, bit by bit, as without it). */
 #ifndef SYNTH_REVERB_ENABLE
