@@ -162,6 +162,10 @@ int main(void)
     Synth_Init();
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, SynthRender};
 #endif
+#if AUDIO_SOURCE != AUDIO_SOURCE_TONE
+    /* The clock lets the synthesizer time its reverb and switch it off if the engine takes too long */
+    Synth_SetClock(AudioCycles, (SystemCoreClock / AUDIO_SAMPLE_RATE) * AUDIO_HALF_FRAMES);
+#endif
     Audio_Init(&audio_config);
     if (AudioI2S_Start(Audio_GetBuffer(), AUDIO_BUFFER_VALUES) != 0u) {
       Diag_Printf("I2S DMA start failed\r\n");
@@ -244,6 +248,16 @@ int main(void)
 #if AUDIO_SOURCE != AUDIO_SOURCE_TONE
       Diag_Printf("@ synth: active voices=%lu, events dropped=%lu\r\n",
                   (unsigned long)Synth_GetActiveVoices(), (unsigned long)Synth_GetDroppedEvents());
+#endif
+#if SYNTH_REVERB_ENABLE && (AUDIO_SOURCE != AUDIO_SOURCE_TONE)
+      Synth_ReverbStats reverb;
+      Synth_GetReverbStats(&reverb);
+      Diag_Printf("@ reverb: level=%u shed=%u blocks=%lu shed_blocks=%lu max=%lu cyc (%lu%%) avg=%lu cyc (%lu%%)\r\n",
+                  (unsigned)reverb.level, (unsigned)reverb.shed, (unsigned long)reverb.blocks,
+                  (unsigned long)reverb.shed_blocks, (unsigned long)reverb.max_cycles,
+                  (unsigned long)(reverb.max_cycles / (audio.budget_cycles / 100u)),
+                  (unsigned long)reverb.avg_cycles,
+                  (unsigned long)(reverb.avg_cycles / (audio.budget_cycles / 100u)));
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_TEST_MELODY
       Diag_Printf("@ melody: loops=%lu\r\n", (unsigned long)TestMelody_GetLoops());

@@ -77,10 +77,18 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
 set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer")
 
+# Reverb from PurrMidi (step B5): 0 off (default until the decision), 1 built in (+38 KB RAM, CPU time).
+# PURRTUNE_REVERB_LEVEL is its depth 0..127 (20 = "a little"). Example:
+#   cmake --preset Release -DPURRTUNE_REVERB=1 -DPURRTUNE_REVERB_LEVEL=30
+set(PURRTUNE_REVERB 0 CACHE STRING "Reverb: 0 off, 1 on")
+set(PURRTUNE_REVERB_LEVEL 20 CACHE STRING "Reverb depth 0..127")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
+    SYNTH_REVERB_ENABLE=${PURRTUNE_REVERB}
+    SYNTH_REVERB_DEFAULT_LEVEL=${PURRTUNE_REVERB_LEVEL}U
 )
 
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno

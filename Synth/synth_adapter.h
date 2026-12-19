@@ -26,6 +26,37 @@ extern "C" {
  * stays below the knee of the soft limiter (0.6) and is not distorted by it, see Plan.md, step B3. */
 #define SYNTH_DEFAULT_VOLUME  60U
 
+/* Reverb (step B5), from PurrMidi (Synth/PurrMidi/reverb.h). Built in only with SYNTH_REVERB_ENABLE=1 (CMake option
+ * PURRTUNE_REVERB): it takes 38 KB of RAM and CPU time. Without it all the reverb functions do nothing.
+ * Level 0..127 is the MIDI CC 91 curve of PurrMidi: wet gain = 0.8 * (level / 127) ^ 1.25; 0 switches the effect
+ * off (the output is the same, bit by bit, as without it). */
+#ifndef SYNTH_REVERB_ENABLE
+#define SYNTH_REVERB_ENABLE  0
+#endif
+#ifndef SYNTH_REVERB_DEFAULT_LEVEL
+#define SYNTH_REVERB_DEFAULT_LEVEL  20U   /* "a little" (PurrMidi default) */
+#endif
+
+typedef struct
+{
+  uint8_t enabled;          /* the reverb is built in */
+  uint8_t level;            /* 0..127 */
+  uint8_t shed;             /* the load guard has switched the effect off now */
+  uint32_t blocks;          /* blocks processed by the reverb (level > 0) */
+  uint32_t max_cycles;      /* longest reverb time in a block, CPU cycles (needs Synth_SetClock) */
+  uint32_t avg_cycles;      /* average reverb time in a block */
+  uint32_t shed_blocks;     /* blocks where the guard kept the effect off */
+} Synth_ReverbStats;
+
+/* Clock for the reverb load guard and the statistics: a free-running CPU cycle counter and the cycles of
+ * one block of 128 frames. Without it the guard never switches the reverb off. */
+void Synth_SetClock(uint32_t (*cycles)(void), uint32_t block_budget_cycles);
+
+/* Reverb depth 0..127, from the context of the notes. Does nothing without SYNTH_REVERB_ENABLE. */
+void Synth_SetReverb(uint8_t level);
+
+void Synth_GetReverbStats(Synth_ReverbStats *out);
+
 /* Start the engine at SYNTH_DEFAULT_VOLUME; nothing sounds. Call before the audio starts. */
 void Synth_Init(void);
 
