@@ -14,8 +14,7 @@
 #define BAR_QUEUE_H
 
 #include <stdint.h>
-#include "composer.h"
-#include "music_event.h"
+#include "music_bar.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -25,14 +24,15 @@ extern "C" {
 
 void BarQueue_Init(void);
 
-/* Producer (main loop): add a bar. Returns 0 if the queue is full. 1 <= count <= COMPOSER_MAX_EVENTS. */
-uint8_t BarQueue_Push(const Music_Event *events, uint8_t count, const Composer_BarInfo *info);
+/* Producer (main loop): add a bar. Returns 0 if the queue is full or the bar is not valid
+ * (1 <= count <= COMPOSER_MAX_EVENTS, harmony_count <= HARMONY_MAX_EVENTS). */
+uint8_t BarQueue_Push(const Music_Bar *bar);
 
 /* Producer: free places in the queue */
 uint32_t BarQueue_Free(void);
 
-/* Consumer (sequencer): take the oldest bar. Returns its event count, 0 if the queue is empty. */
-uint8_t BarQueue_Pop(Music_Event *events, Composer_BarInfo *info);
+/* Consumer (sequencer): take the oldest bar. Returns 1, or 0 if the queue is empty. */
+uint8_t BarQueue_Pop(Music_Bar *bar);
 
 #ifdef __cplusplus
 }

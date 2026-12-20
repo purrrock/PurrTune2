@@ -23,12 +23,24 @@ static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
     Diag_Printf("%s\r\n", line);
 }
 
+static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
+{
+    char line[MUSIC_LOG_LINE_MAX];
+
+    (void)ctx;
+    (void)MusicLog_FormatHarmony(line, sizeof line, info);
+    Diag_Printf("%s\r\n", line);
+}
+
 /* Note on / off are not printed: the event line already says what sounds */
 static const Sequencer_Sink console_sink =
 {
     OnBar,
     OnEvent,
     NULL,
+    NULL,
+    NULL,
+    OnHarmony,
     NULL,
     NULL
 };

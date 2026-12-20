@@ -30,6 +30,9 @@ size_t MusicLog_FormatBar(char *buffer, size_t size, uint32_t bar, const Compose
 /* "[ 12.450] step  4 | A4 (69)  4 st v100 | ACC STAC ARP C5 E5" (no line end) */
 size_t MusicLog_FormatEvent(char *buffer, size_t size, const Sequencer_EventInfo *info);
 
+/* "[ 12.450] step  0 | harmony A2 C3 F3  16 st v40" (no line end) */
+size_t MusicLog_FormatHarmony(char *buffer, size_t size, const Sequencer_HarmonyInfo *info);
+
 #ifdef __cplusplus
 }
 #endif

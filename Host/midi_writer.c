@@ -7,6 +7,7 @@
 #define MIDI_PPQN        500u     /* with 120 BPM one tick is one millisecond */
 #define MIDI_TEMPO_US    500000u  /* microseconds per quarter note at 120 BPM */
 #define MIDI_PROGRAM     4u       /* Electric Piano 1 */
+#define MIDI_CHANNELS    4u       /* channels 0..3 get the program: melody, harmony, bass, arpeggio */
 
 typedef enum { EV_NOTE_ON, EV_NOTE_OFF, EV_MARKER } EventType;
 
@@ -14,6 +15,7 @@ typedef struct
 {
     uint32_t time;
     EventType type;
+    uint8_t channel;
     uint8_t note;
     uint8_t velocity;
     char *text;
@@ -61,25 +63,27 @@ static MidiEvent *Append(MidiWriter *writer)
     return event;
 }
 
-void Midi_NoteOn(MidiWriter *writer, uint32_t time_ms, uint8_t note, uint8_t velocity)
+void Midi_NoteOn(MidiWriter *writer, uint32_t time_ms, uint8_t channel, uint8_t note, uint8_t velocity)
 {
     MidiEvent *event = Append(writer);
 
     if (event != NULL) {
         event->time = time_ms;
         event->type = EV_NOTE_ON;
+        event->channel = channel;
         event->note = note;
         event->velocity = velocity;
     }
 }
 
-void Midi_NoteOff(MidiWriter *writer, uint32_t time_ms, uint8_t note)
+void Midi_NoteOff(MidiWriter *writer, uint32_t time_ms, uint8_t channel, uint8_t note)
 {
     MidiEvent *event = Append(writer);
 
     if (event != NULL) {
         event->time = time_ms;
         event->type = EV_NOTE_OFF;
+        event->channel = channel;
         event->note = note;
     }
 }
@@ -180,9 +184,11 @@ int Midi_Save(MidiWriter *writer, const char *path, uint32_t end_ms, const char 
     Put(&track, (uint8_t)(MIDI_TEMPO_US >> 16));
     Put(&track, (uint8_t)(MIDI_TEMPO_US >> 8));
     Put(&track, (uint8_t)MIDI_TEMPO_US);
-    PutVlq(&track, 0);  /* program */
-    Put(&track, 0xC0);
-    Put(&track, MIDI_PROGRAM);
+    for (uint8_t channel = 0; channel < MIDI_CHANNELS; channel++) {
+        PutVlq(&track, 0);  /* program */
+        Put(&track, (uint8_t)(0xC0u | channel));
+        Put(&track, MIDI_PROGRAM);
+    }
 
     for (size_t i = 0; i < writer->count; i++) {
         const MidiEvent *event = &sorted[i];
@@ -193,7 +199,7 @@ int Midi_Save(MidiWriter *writer, const char *path, uint32_t end_ms, const char 
             PutMeta(&track, event->time - previous, 0x06, text, strlen(text));
         } else {
             PutVlq(&track, event->time - previous);
-            Put(&track, (event->type == EV_NOTE_ON) ? 0x90 : 0x80);
+            Put(&track, (uint8_t)(((event->type == EV_NOTE_ON) ? 0x90u : 0x80u) | (event->channel & 0x0Fu)));
             Put(&track, event->note & 0x7Fu);
             Put(&track, (event->type == EV_NOTE_ON) ? (event->velocity & 0x7Fu) : 0x40u);
         }

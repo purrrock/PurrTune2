@@ -8,12 +8,15 @@
 #include "live_player.h"
 #include "bar_queue.h"
 #include "composer.h"
+#include "harmony.h"
+#include "music_bar.h"
 #include "music_clock.h"
 #include "seq_log.h"
 
 static LivePlayer_Engine engine;
 static MusicClock clock_state;
 static volatile uint32_t bars_produced;
+static uint8_t harmony_enabled = LIVE_PLAYER_HARMONY;
 
 static void OnBar(void *ctx, uint32_t bar, const Composer_BarInfo *info)
 {
@@ -31,6 +34,14 @@ static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
   log->event_start(log->ctx, info);
 }
 
+static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
+{
+  const Sequencer_Sink *log = SeqLog_GetSink();
+
+  (void)ctx;
+  log->harmony_start(log->ctx, info);
+}
+
 static void OnNoteOn(void *ctx, uint8_t note, uint8_t velocity)
 {
   (void)ctx;
@@ -43,7 +54,7 @@ static void OnNoteOff(void *ctx, uint8_t note)
   engine.note_off(note);
 }
 
-static const Sequencer_Sink sink = { OnBar, OnEvent, OnNoteOn, OnNoteOff, NULL };
+static const Sequencer_Sink sink = { OnBar, OnEvent, OnNoteOn, OnNoteOff, NULL, OnHarmony, NULL, NULL };
 
 void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *new_engine)
 {
@@ -52,21 +63,26 @@ void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *new_engine)
   SeqLog_Init();
   MusicClock_Init(&clock_state);
   bars_produced = 0U;
-  Sequencer_Init(seed, &sink);   /* seeds the composer, which now works for the main loop only */
+  harmony_enabled = LIVE_PLAYER_HARMONY;
+  Sequencer_Init(seed, &sink);   /* seeds the composer, which now works for the main loop only; resets the harmony */
   Sequencer_SetBarSource(BarQueue_Pop);
+}
+
+void LivePlayer_SetHarmony(uint8_t enabled)
+{
+  harmony_enabled = (enabled != 0U) ? 1U : 0U;
 }
 
 void LivePlayer_Produce(void)
 {
-  Music_Event events[COMPOSER_MAX_EVENTS];
-  Composer_BarInfo info;
+  static Music_Bar bar;   /* the producer works in one context; this keeps ~130 bytes off the stack */
 
   while (BarQueue_Free() != 0U)
   {
-    uint8_t count = Composer_NextBar(events);
-
-    Composer_GetBarInfo(&info);
-    if (BarQueue_Push(events, count, &info) == 0U)
+    bar.count = Composer_NextBar(bar.events);
+    Composer_GetBarInfo(&bar.info);
+    bar.harmony_count = (harmony_enabled != 0U) ? Harmony_PlanBar(&bar.info, bar.harmony) : 0U;
+    if (BarQueue_Push(&bar) == 0U)
     {
       break;  /* cannot happen: the queue has a free place and the producer is alone */
     }

@@ -29,6 +29,7 @@ typedef struct
     uint32_t max_bars;
     int show_notes;
     int quiet;
+    int harmony;
     MidiWriter *midi;
     int stopped;
     uint32_t stop_time;
@@ -75,7 +76,18 @@ static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
 /* The clock of the note_on/off callbacks is the clock of the main loop */
 static uint32_t now_ms;
 
-static void OnNoteOn(void *ctx, uint8_t note, uint8_t velocity)
+/* Every part has its own MIDI channel: the melody 0, the harmony 1 */
+static uint8_t ChannelOf(uint8_t part)
+{
+    return (part == SEQ_PART_HARMONY) ? 1u : 0u;
+}
+
+static const char *PartName(uint8_t part)
+{
+    return (part == SEQ_PART_HARMONY) ? "harm" : "melo";
+}
+
+static void OnNoteOn(void *ctx, uint8_t part, uint8_t note, uint8_t velocity)
 {
     Context *c = (Context *)ctx;
     char name[5];
@@ -84,25 +96,39 @@ static void OnNoteOn(void *ctx, uint8_t note, uint8_t velocity)
         return;
     }
     if (c->show_notes && !c->quiet) {
-        printf("[%3lu.%03lu]            on  %-3s v%u\n", (unsigned long)(now_ms / 1000u),
-               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name), (unsigned)velocity);
+        printf("[%3lu.%03lu]            on  %-3s v%u  %s\n", (unsigned long)(now_ms / 1000u),
+               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name), (unsigned)velocity, PartName(part));
     }
     if (c->midi != NULL) {
-        Midi_NoteOn(c->midi, now_ms, note, velocity);
+        Midi_NoteOn(c->midi, now_ms, ChannelOf(part), note, velocity);
     }
 }
 
-static void OnNoteOff(void *ctx, uint8_t note)
+static void OnNoteOff(void *ctx, uint8_t part, uint8_t note)
 {
     Context *c = (Context *)ctx;
     char name[5];
 
     if (c->show_notes && !c->quiet) {
-        printf("[%3lu.%03lu]            off %-3s\n", (unsigned long)(now_ms / 1000u),
-               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name));
+        printf("[%3lu.%03lu]            off %-3s      %s\n", (unsigned long)(now_ms / 1000u),
+               (unsigned long)(now_ms % 1000u), MusicLog_NoteName(note, name), PartName(part));
     }
     if (c->midi != NULL) {
-        Midi_NoteOff(c->midi, now_ms, note);
+        Midi_NoteOff(c->midi, now_ms, ChannelOf(part), note);
+    }
+}
+
+static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
+{
+    Context *c = (Context *)ctx;
+    char line[MUSIC_LOG_LINE_MAX];
+
+    if (c->stopped) {
+        return;
+    }
+    (void)MusicLog_FormatHarmony(line, sizeof line, info);
+    if (!c->quiet) {
+        puts(line);
     }
 }
 
@@ -120,13 +146,14 @@ static void SleepOneMs(void)
 static void Usage(const char *program)
 {
     fprintf(stderr,
-            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime]\n"
+            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony]\n"
             "  --seed N     composer seed, decimal or 0x..., default 0x%08X\n"
             "  --bars N     number of bars to play, default 64\n"
             "  --midi FILE  write a Standard MIDI File (1 tick = 1 ms)\n"
             "  --notes      also print every note on / note off\n"
             "  --quiet      no text output (useful with --midi)\n"
-            "  --realtime   run at real speed instead of as fast as possible\n",
+            "  --realtime   run at real speed instead of as fast as possible\n"
+            "  --no-harmony melody only (by default the chords are played under it)\n",
             program, (unsigned)COMPOSER_SEED);
 }
 
@@ -138,6 +165,7 @@ int main(int argc, char **argv)
     Context context;
 
     memset(&context, 0, sizeof context);
+    context.harmony = 1;
     context.max_bars = 64;
 
     for (int i = 1; i < argc; i++) {
@@ -149,6 +177,8 @@ int main(int argc, char **argv)
             midi_path = argv[++i];
         } else if (strcmp(argv[i], "--notes") == 0) {
             context.show_notes = 1;
+        } else if (strcmp(argv[i], "--no-harmony") == 0) {
+            context.harmony = 0;
         } else if (strcmp(argv[i], "--quiet") == 0) {
             context.quiet = 1;
         } else if (strcmp(argv[i], "--realtime") == 0) {
@@ -166,13 +196,14 @@ int main(int argc, char **argv)
         }
     }
 
-    Sequencer_Sink sink = {OnBar, OnEvent, OnNoteOn, OnNoteOff, &context};
+    Sequencer_Sink sink = {OnBar, OnEvent, NULL, NULL, &context, OnHarmony, OnNoteOn, OnNoteOff};
 
     if (!context.quiet) {
         printf("PurrTune2 host, seed 0x%08lX, %lu bars\n", (unsigned long)seed,
                (unsigned long)context.max_bars);
     }
     Sequencer_Init(seed, &sink);
+    Sequencer_SetHarmony((uint8_t)context.harmony);
     Sequencer_Start(0);
 
     while (!context.stopped) {

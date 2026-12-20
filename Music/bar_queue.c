@@ -5,17 +5,9 @@
   ******************************************************************************
   */
 #include <stdatomic.h>
-#include <string.h>
 #include "bar_queue.h"
 
-typedef struct
-{
-  Music_Event events[COMPOSER_MAX_EVENTS];
-  Composer_BarInfo info;
-  uint8_t count;
-} Slot;
-
-static Slot slots[BAR_QUEUE_SLOTS];
+static Music_Bar slots[BAR_QUEUE_SLOTS];
 static atomic_uint head;   /* written only by the producer: bars pushed since the start */
 static atomic_uint tail;   /* written only by the consumer: bars popped since the start */
 
@@ -33,39 +25,31 @@ uint32_t BarQueue_Free(void)
   return BAR_QUEUE_SLOTS - (h - t);
 }
 
-uint8_t BarQueue_Push(const Music_Event *events, uint8_t count, const Composer_BarInfo *info)
+uint8_t BarQueue_Push(const Music_Bar *bar)
 {
   unsigned h = atomic_load_explicit(&head, memory_order_relaxed);
   unsigned t = atomic_load_explicit(&tail, memory_order_acquire);
-  Slot *slot;
 
-  if (((h - t) >= BAR_QUEUE_SLOTS) || (count == 0U) || (count > COMPOSER_MAX_EVENTS))
+  if (((h - t) >= BAR_QUEUE_SLOTS) || (bar->count == 0U) || (bar->count > COMPOSER_MAX_EVENTS) ||
+      (bar->harmony_count > HARMONY_MAX_EVENTS))
   {
     return 0U;
   }
-  slot = &slots[h % BAR_QUEUE_SLOTS];
-  memcpy(slot->events, events, (size_t)count * sizeof(Music_Event));
-  slot->count = count;
-  slot->info = *info;
+  slots[h % BAR_QUEUE_SLOTS] = *bar;
   atomic_store_explicit(&head, h + 1U, memory_order_release);  /* publishes the slot */
   return 1U;
 }
 
-uint8_t BarQueue_Pop(Music_Event *events, Composer_BarInfo *info)
+uint8_t BarQueue_Pop(Music_Bar *bar)
 {
   unsigned t = atomic_load_explicit(&tail, memory_order_relaxed);
   unsigned h = atomic_load_explicit(&head, memory_order_acquire);
-  const Slot *slot;
-  uint8_t count;
 
   if (h == t)
   {
     return 0U;
   }
-  slot = &slots[t % BAR_QUEUE_SLOTS];
-  count = slot->count;
-  memcpy(events, slot->events, (size_t)count * sizeof(Music_Event));
-  *info = slot->info;
+  *bar = slots[t % BAR_QUEUE_SLOTS];
   atomic_store_explicit(&tail, t + 1U, memory_order_release);  /* gives the slot back */
-  return count;
+  return 1U;
 }

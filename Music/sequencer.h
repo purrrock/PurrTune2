@@ -19,6 +19,8 @@
 
 #include <stdint.h>
 #include "composer.h"
+#include "harmony.h"
+#include "music_bar.h"
 #include "music_event.h"
 
 #ifdef __cplusplus
@@ -44,6 +46,23 @@ typedef struct
   const Music_Event *event;
 } Sequencer_EventInfo;
 
+/* Describes the chord that starts now (the harmony part) */
+typedef struct
+{
+  uint32_t time;              /* start time, ms */
+  uint32_t bar;               /* number of the bar from the start, from 1 */
+  uint8_t step;               /* position in the bar, 0..15 */
+  uint32_t step_ms;           /* length of one step at the start of the chord, ms */
+  uint8_t velocity;
+  uint8_t steps;              /* planned length in steps */
+  uint8_t note_count;
+  uint8_t notes[HARMONY_MAX_NOTES];
+} Sequencer_HarmonyInfo;
+
+/* The part that plays a note: the same numbers as Voice_Part of the voice manager */
+#define SEQ_PART_MELODY   1U
+#define SEQ_PART_HARMONY  2U
+
 /* Any callback may be NULL */
 typedef struct
 {
@@ -54,11 +73,17 @@ typedef struct
   void (*note_on)(void *ctx, uint8_t note, uint8_t velocity);
   void (*note_off)(void *ctx, uint8_t note);
   void *ctx;
+  /* A chord of the harmony part starts; called before its note_on calls */
+  void (*harmony_start)(void *ctx, const Sequencer_HarmonyInfo *info);
+  /* Like note_on / note_off, but with the part (SEQ_PART_*). If these are set they are used for ALL notes
+   * instead of note_on / note_off: e.g. the MIDI file puts every part on its own channel. */
+  void (*note_on_part)(void *ctx, uint8_t part, uint8_t note, uint8_t velocity);
+  void (*note_off_part)(void *ctx, uint8_t part, uint8_t note);
 } Sequencer_Sink;
 
-/* Where the bars come from. Fills `events` (COMPOSER_MAX_EVENTS places) and `info`, returns the number of events, or 0
+/* Where the bars come from. Fills `bar` (the melody events, the info of the bar and its chords) and returns 1, or 0
  * if there is no bar ready (the queue of the main loop ran dry). The default source is the composer itself. */
-typedef uint8_t (*Sequencer_BarSource)(Music_Event *events, Composer_BarInfo *info);
+typedef uint8_t (*Sequencer_BarSource)(Music_Bar *bar);
 
 /* Reset the composer with the seed, set the sink (copied) and reset the voice
  * manager (default budgets, statistics cleared). The bar source is the composer. */
@@ -68,6 +93,10 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *sink);
  * If the source has no bar when one is due, the sequencer plays one bar of silence and counts it
  * (Sequencer_GetUnderruns): it never waits and never leaves a note hanging. */
 void Sequencer_SetBarSource(Sequencer_BarSource source);
+
+/* The harmony part (chords under the melody) for the bars that the sequencer takes from the composer itself; with a
+ * bar source the source decides. Off by default. Call after Sequencer_Init(). */
+void Sequencer_SetHarmony(uint8_t enabled);
 
 /* Bars of silence played because the source had no bar ready */
 uint32_t Sequencer_GetUnderruns(void);

@@ -25,6 +25,11 @@
 extern "C" {
 #endif
 
+/* The harmony part (chords under the melody): on by default; -DLIVE_PLAYER_HARMONY=0 or LivePlayer_SetHarmony() */
+#ifndef LIVE_PLAYER_HARMONY
+#define LIVE_PLAYER_HARMONY  1
+#endif
+
 typedef struct
 {
   void (*note_on)(uint8_t note, uint8_t velocity);
@@ -46,6 +51,9 @@ void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *engine);
 
 /* Main loop: compose bars until the queue is full. Call before LivePlayer_Start() and then in every pass. */
 void LivePlayer_Produce(void);
+
+/* Harmony on or off for the bars composed from now on (the bars already in the queue keep theirs). Main loop. */
+void LivePlayer_SetHarmony(uint8_t enabled);
 
 /* Start the music clock: the first bar starts with the first rendered block */
 void LivePlayer_Start(void);

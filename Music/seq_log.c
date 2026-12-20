@@ -8,11 +8,14 @@
 #include <stddef.h>
 #include "seq_log.h"
 
+typedef enum { RECORD_BAR = 0, RECORD_EVENT, RECORD_HARMONY } RecordKind;
+
 typedef struct
 {
-  uint8_t is_bar;
+  uint8_t kind;
   uint32_t bar;
   Composer_BarInfo bar_info;
+  Sequencer_HarmonyInfo harmony_info;
   Sequencer_EventInfo event_info;
   Music_Event event;           /* the event_info.event of the producer points into a buffer that changes */
 } Record;
@@ -46,7 +49,7 @@ static void OnBar(void *ctx, uint32_t bar, const Composer_BarInfo *info)
   {
     return;
   }
-  r->is_bar = 1U;
+  r->kind = RECORD_BAR;
   r->bar = bar;
   r->bar_info = *info;
   atomic_store_explicit(&head, h + 1U, memory_order_release);
@@ -62,13 +65,28 @@ static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
   {
     return;
   }
-  r->is_bar = 0U;
+  r->kind = RECORD_EVENT;
   r->event_info = *info;
   r->event = *info->event;
   atomic_store_explicit(&head, h + 1U, memory_order_release);
 }
 
-static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL };
+static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
+{
+  unsigned h;
+  Record *r = Reserve(&h);
+
+  (void)ctx;
+  if (r == NULL)
+  {
+    return;
+  }
+  r->kind = RECORD_HARMONY;
+  r->harmony_info = *info;
+  atomic_store_explicit(&head, h + 1U, memory_order_release);
+}
+
+static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL, OnHarmony, NULL, NULL };
 
 void SeqLog_Init(void)
 {
@@ -99,11 +117,18 @@ uint32_t SeqLog_Drain(const Sequencer_Sink *out)
     copy = ring[t % SEQ_LOG_SLOTS];
     atomic_store_explicit(&tail, t + 1U, memory_order_release);  /* the slot is free: print from the copy */
     count++;
-    if (copy.is_bar != 0U)
+    if (copy.kind == RECORD_BAR)
     {
       if (out->bar_start != NULL)
       {
         out->bar_start(out->ctx, copy.bar, &copy.bar_info);
+      }
+    }
+    else if (copy.kind == RECORD_HARMONY)
+    {
+      if (out->harmony_start != NULL)
+      {
+        out->harmony_start(out->ctx, &copy.harmony_info);
       }
     }
     else if (out->event_start != NULL)

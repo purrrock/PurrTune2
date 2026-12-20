@@ -47,6 +47,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Platform/diag.c
     Platform/music_console.c
     Composer/composer.c
+    Composer/harmony.c
     Music/rhythm.c
     Music/sequencer.c
     Music/music_clock.c
@@ -88,12 +89,16 @@ set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2
 set(PURRTUNE_REVERB 0 CACHE STRING "Reverb: 0 off, 1 on")
 set(PURRTUNE_REVERB_LEVEL 20 CACHE STRING "Reverb depth 0..127")
 
+# The harmony part (chords under the melody, step D2): 1 on (default), 0 melody only
+set(PURRTUNE_HARMONY 1 CACHE STRING "Harmony part: 0 off, 1 on")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
     SYNTH_REVERB_ENABLE=${PURRTUNE_REVERB}
     SYNTH_REVERB_DEFAULT_LEVEL=${PURRTUNE_REVERB_LEVEL}U
+    LIVE_PLAYER_HARMONY=${PURRTUNE_HARMONY}
 )
 
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno

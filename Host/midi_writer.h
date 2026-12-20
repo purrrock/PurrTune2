@@ -18,8 +18,9 @@ typedef struct MidiWriter MidiWriter;
 MidiWriter *Midi_Create(void);
 void Midi_Free(MidiWriter *writer);
 
-void Midi_NoteOn(MidiWriter *writer, uint32_t time_ms, uint8_t note, uint8_t velocity);
-void Midi_NoteOff(MidiWriter *writer, uint32_t time_ms, uint8_t note);
+/* channel 0..15: every part of the music has its own, so a sequencer shows the parts as separate lanes */
+void Midi_NoteOn(MidiWriter *writer, uint32_t time_ms, uint8_t channel, uint8_t note, uint8_t velocity);
+void Midi_NoteOff(MidiWriter *writer, uint32_t time_ms, uint8_t channel, uint8_t note);
 
 /* A marker shown by sequencers at the given time, for example "bar 5" */
 void Midi_Marker(MidiWriter *writer, uint32_t time_ms, const char *text);
