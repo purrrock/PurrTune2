@@ -30,6 +30,11 @@ extern "C" {
 #define LIVE_PLAYER_HARMONY  1
 #endif
 
+/* The bass part (one low note under the chords): on by default; -DLIVE_PLAYER_BASS=0 or LivePlayer_SetBass() */
+#ifndef LIVE_PLAYER_BASS
+#define LIVE_PLAYER_BASS  1
+#endif
+
 typedef struct
 {
   void (*note_on)(uint8_t note, uint8_t velocity);
@@ -54,6 +59,9 @@ void LivePlayer_Produce(void);
 
 /* Harmony on or off for the bars composed from now on (the bars already in the queue keep theirs). Main loop. */
 void LivePlayer_SetHarmony(uint8_t enabled);
+
+/* Bass on or off for the bars composed from now on (the bars already in the queue keep theirs). Main loop. */
+void LivePlayer_SetBass(uint8_t enabled);
 
 /* Start the music clock: the first bar starts with the first rendered block */
 void LivePlayer_Start(void);

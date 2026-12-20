@@ -8,6 +8,7 @@
 #define MUSIC_BAR_H
 
 #include <stdint.h>
+#include "bass.h"
 #include "composer.h"
 #include "harmony.h"
 #include "music_event.h"
@@ -23,6 +24,8 @@ typedef struct
   Composer_BarInfo info;
   Harmony_Event harmony[HARMONY_MAX_EVENTS]; /* the chords of the bar */
   uint8_t harmony_count;                     /* 0: none */
+  Bass_Event bass[BASS_MAX_EVENTS];          /* the bass notes of the bar */
+  uint8_t bass_count;                        /* 0: none */
 } Music_Bar;
 
 #ifdef __cplusplus

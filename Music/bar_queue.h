@@ -25,7 +25,7 @@ extern "C" {
 void BarQueue_Init(void);
 
 /* Producer (main loop): add a bar. Returns 0 if the queue is full or the bar is not valid
- * (1 <= count <= COMPOSER_MAX_EVENTS, harmony_count <= HARMONY_MAX_EVENTS). */
+ * (1 <= count <= COMPOSER_MAX_EVENTS, harmony_count <= HARMONY_MAX_EVENTS, bass_count <= BASS_MAX_EVENTS). */
 uint8_t BarQueue_Push(const Music_Bar *bar);
 
 /* Producer: free places in the queue */

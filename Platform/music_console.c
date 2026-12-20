@@ -32,6 +32,15 @@ static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
     Diag_Printf("%s\r\n", line);
 }
 
+static void OnBass(void *ctx, const Sequencer_BassInfo *info)
+{
+    char line[MUSIC_LOG_LINE_MAX];
+
+    (void)ctx;
+    (void)MusicLog_FormatBass(line, sizeof line, info);
+    Diag_Printf("%s\r\n", line);
+}
+
 /* Note on / off are not printed: the event line already says what sounds */
 static const Sequencer_Sink console_sink =
 {
@@ -42,7 +51,8 @@ static const Sequencer_Sink console_sink =
     NULL,
     OnHarmony,
     NULL,
-    NULL
+    NULL,
+    OnBass
 };
 
 const Sequencer_Sink *MusicConsole_GetSink(void)

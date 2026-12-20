@@ -67,6 +67,14 @@ Music_Event MakeEvent(uint8_t note) {
 
 Music_Bar MakeBar(unsigned seed, uint8_t events, uint8_t chords) {
     Music_Bar bar{};
+    bar.bass_count = (uint8_t)(seed % 3);
+    for (uint8_t k = 0; k < bar.bass_count; ++k) {
+        bar.bass[k].at_step = (uint8_t)(8 * k);
+        bar.bass[k].steps = 8;
+        bar.bass[k].velocity = (uint8_t)(40 + k);
+        bar.bass[k].note_count = 1;
+        bar.bass[k].notes[0] = (uint8_t)(33 + seed % 12);
+    }
     bar.count = events;
     for (uint8_t k = 0; k < events; ++k) bar.events[k] = MakeEvent((uint8_t)((seed + k) & 0x7F));
     bar.info.composition = seed;
@@ -100,6 +108,9 @@ void test_bar_queue() {
         CHECK(out.events[0].note == want.events[0].note && out.events[1].note == want.events[1].note);
         CHECK(out.harmony_count == 2 && out.harmony[1].at_step == 8 && out.harmony[1].velocity == 31 &&
               out.harmony[0].notes[2] == want.harmony[0].notes[2]);      // аккорды едут вместе с тактом
+        CHECK(out.bass_count == want.bass_count);                         // и бас
+        for (uint8_t k = 0; k < want.bass_count; ++k)
+            CHECK(out.bass[k].notes[0] == want.bass[k].notes[0] && out.bass[k].velocity == want.bass[k].velocity);
     }
     CHECK(BarQueue_Pop(&out) == 0);
     // кольцо работает на многих оборотах
@@ -116,6 +127,9 @@ void test_bar_queue() {
     CHECK(BarQueue_Push(&bad) == 0);
     bad = MakeBar(1, 1, 0);
     bad.harmony_count = HARMONY_MAX_EVENTS + 1;
+    CHECK(BarQueue_Push(&bad) == 0);
+    bad = MakeBar(1, 1, 0);
+    bad.bass_count = BASS_MAX_EVENTS + 1;
     CHECK(BarQueue_Push(&bad) == 0);
 }
 
@@ -136,7 +150,9 @@ void test_bar_queue_threads() {
             Music_Bar out;
             if (BarQueue_Pop(&out) == 0) { std::this_thread::yield(); continue; }
             const Music_Bar want = MakeBar((unsigned)i, 3, (uint8_t)(i % 3));
-            if (out.count != 3 || out.info.composition != (uint32_t)i || out.harmony_count != want.harmony_count) bad = true;
+            if (out.count != 3 || out.info.composition != (uint32_t)i || out.harmony_count != want.harmony_count ||
+                out.bass_count != want.bass_count) bad = true;
+            for (int k = 0; k < want.bass_count; ++k) if (out.bass[k].notes[0] != want.bass[k].notes[0]) bad = true;
             for (int k = 0; k < 3; ++k) if (out.events[k].note != want.events[k].note) bad = true;
             for (int k = 0; k < want.harmony_count; ++k) if (out.harmony[k].notes[2] != want.harmony[k].notes[2]) bad = true;
             ++i;
@@ -165,6 +181,12 @@ void CollectEvent(void *ctx, const Sequencer_EventInfo *info) {
     static_cast<LogCollector *>(ctx)->lines.push_back(line);
 }
 
+void CollectBass(void *ctx, const Sequencer_BassInfo *info) {
+    char line[MUSIC_LOG_LINE_MAX];
+    MusicLog_FormatBass(line, sizeof line, info);
+    static_cast<LogCollector *>(ctx)->lines.push_back(line);
+}
+
 void CollectHarmony(void *ctx, const Sequencer_HarmonyInfo *info) {
     char line[MUSIC_LOG_LINE_MAX];
     MusicLog_FormatHarmony(line, sizeof line, info);
@@ -188,22 +210,28 @@ void test_seq_log() {
     CollectBar(&direct, 7, &bi);
     ev.note = 69;
     CollectEvent(&direct, &ei);
-    const Sequencer_Sink out{CollectBar, CollectEvent, nullptr, nullptr, &replay, CollectHarmony, nullptr, nullptr};
+    const Sequencer_Sink out{CollectBar, CollectEvent, nullptr, nullptr, &replay, CollectHarmony, nullptr, nullptr, CollectBass};
     Sequencer_HarmonyInfo hi{};
     hi.time = 12450; hi.bar = 7; hi.step = 0; hi.step_ms = 150; hi.velocity = 40; hi.steps = 16; hi.note_count = 3;
     hi.notes[0] = 45; hi.notes[1] = 48; hi.notes[2] = 53;
     sink->harmony_start(nullptr, &hi);
     CollectHarmony(&direct, &hi);
-    CHECK(SeqLog_Drain(&out) == 3);
+    Sequencer_BassInfo bi2{};
+    bi2.time = 12450; bi2.bar = 7; bi2.step = 8; bi2.step_ms = 150; bi2.velocity = 44; bi2.steps = 8; bi2.note_count = 1;
+    bi2.notes[0] = 33;
+    sink->bass_start(nullptr, &bi2);
+    CollectBass(&direct, &bi2);
+    CHECK(SeqLog_Drain(&out) == 4);
     CHECK(replay.lines == direct.lines);
-    CHECK(replay.lines.back().find("harmony A2 C3 F3") != std::string::npos);
+    CHECK(replay.lines[2].find("harmony A2 C3 F3") != std::string::npos);
+    CHECK(replay.lines[3].find("bass A1") != std::string::npos);
     CHECK(SeqLog_Drain(&out) == 0);                    // уже выбрано
     // переполнение: SEQ_LOG_SLOTS записей влезает, остальные теряются и считаются
     SeqLog_Init();
     for (unsigned i = 0; i < SEQ_LOG_SLOTS + 5; ++i) sink->event_start(nullptr, &ei);
     CHECK(SeqLog_GetDropped() == 5);
     LogCollector rep2;
-    const Sequencer_Sink out2{CollectBar, CollectEvent, nullptr, nullptr, &rep2, CollectHarmony, nullptr, nullptr};
+    const Sequencer_Sink out2{CollectBar, CollectEvent, nullptr, nullptr, &rep2, CollectHarmony, nullptr, nullptr, CollectBass};
     CHECK(SeqLog_Drain(&out2) == SEQ_LOG_SLOTS);
     for (unsigned i = 0; i < SEQ_LOG_SLOTS; ++i) sink->event_start(nullptr, &ei);   // после выборки места снова есть
     CHECK(SeqLog_GetDropped() == 5);
@@ -234,7 +262,7 @@ void test_seq_log_threads() {
         Ctx *x = static_cast<Ctx *>(c);
         if (info->time != (uint32_t)*x->expected || info->event->note != (*x->expected & 0x7F)) *x->bad = true;
         ++*x->expected;
-    }, nullptr, nullptr, &ctx, nullptr, nullptr, nullptr};
+    }, nullptr, nullptr, &ctx, nullptr, nullptr, nullptr, nullptr};
     while (expected < kCount) {
         if (SeqLog_Drain(&out) == 0) std::this_thread::yield();
     }
@@ -266,6 +294,9 @@ struct HarmRec {
 };
 
 struct Trace {
+    std::vector<HarmRec> basses;           // записи басовых нот (n0 - нота)
+    std::vector<NoteRec> bass_notes;
+    int bass_active = 0, bass_max_active = 0;
     std::vector<HarmRec> harmonies;
     std::vector<EvRec> events;
     std::vector<NoteRec> notes;            // мелодия
@@ -285,23 +316,31 @@ void TEvent(void *, const Sequencer_EventInfo *i) {
     g_trace->events.push_back({i->time, i->bar, i->step_ms, i->step, i->velocity, e.note, e.flags, e.steps, e.stretch,
                                e.arpeggio[0], e.arpeggio[1], g_trace->now_ms});
 }
+// Партии различаются по высоте: бас не выше BASS_NOTE_HIGH, аккорды не выше HARMONY_NOTE_HIGH, мелодия выше
 void TOn(uint8_t n, uint8_t v) {
     Trace *t = g_trace;
-    const bool chord = n <= HARMONY_NOTE_HIGH;
-    (chord ? t->harmony_notes : t->notes).push_back({'n', n, v});
+    const bool bass = n <= BASS_NOTE_HIGH;
+    const bool chord = !bass && n <= HARMONY_NOTE_HIGH;
+    (bass ? t->bass_notes : chord ? t->harmony_notes : t->notes).push_back({'n', n, v});
     if (t->sounding[n]) ++t->bad_off;                      // нота уже звучит
     t->sounding[n] = true;
     t->max_active = std::max(t->max_active, ++t->active);
     if (chord) t->harmony_max_active = std::max(t->harmony_max_active, ++t->harmony_active);
+    if (bass) t->bass_max_active = std::max(t->bass_max_active, ++t->bass_active);
 }
 void TOff(uint8_t n) {
     Trace *t = g_trace;
-    const bool chord = n <= HARMONY_NOTE_HIGH;
-    (chord ? t->harmony_notes : t->notes).push_back({'f', n, 0});
+    const bool bass = n <= BASS_NOTE_HIGH;
+    const bool chord = !bass && n <= HARMONY_NOTE_HIGH;
+    (bass ? t->bass_notes : chord ? t->harmony_notes : t->notes).push_back({'f', n, 0});
     if (!t->sounding[n]) ++t->bad_off;
     t->sounding[n] = false;
     --t->active;
     if (chord) --t->harmony_active;
+    if (bass) --t->bass_active;
+}
+void TBass(void *, const Sequencer_BassInfo *i) {
+    g_trace->basses.push_back({i->time, i->bar, i->step, i->velocity, i->steps, i->notes[0], 0, 0, g_trace->now_ms});
 }
 void THarmony(void *, const Sequencer_HarmonyInfo *i) {
     g_trace->harmonies.push_back({i->time, i->bar, i->step, i->velocity, i->steps, i->notes[0], i->notes[1], i->notes[2], g_trace->now_ms});
@@ -315,9 +354,10 @@ constexpr uint32_t kSeed = COMPOSER_SEED;
 Trace RunDirect(uint32_t seconds) {
     Trace t;
     g_trace = &t;
-    const Sequencer_Sink sink{nullptr, TEvent, TSOn, TSOff, nullptr, THarmony, nullptr, nullptr};
+    const Sequencer_Sink sink{nullptr, TEvent, TSOn, TSOff, nullptr, THarmony, nullptr, nullptr, TBass};
     Sequencer_Init(kSeed, &sink);
     Sequencer_SetHarmony(1);
+    Sequencer_SetBass(1);
     Sequencer_Start(0);
     for (uint32_t ms = 0; ms < seconds * 1000; ++ms) {
         t.now_ms = ms;
@@ -339,7 +379,7 @@ Trace RunLive(uint32_t seconds, uint32_t block = 128) {
     const uint32_t blocks = (uint32_t)((uint64_t)seconds * 48000 / block);
     MusicClock shadow;                                   // те же часы, чтобы знать время блока
     MusicClock_Init(&shadow);
-    const Sequencer_Sink log_sink{nullptr, TEvent, nullptr, nullptr, nullptr, THarmony, nullptr, nullptr};
+    const Sequencer_Sink log_sink{nullptr, TEvent, nullptr, nullptr, nullptr, THarmony, nullptr, nullptr, TBass};
     for (uint32_t b = 0; b < blocks; ++b) {
         LivePlayer_Produce();
         t.now_ms = shadow.ms;
@@ -373,6 +413,16 @@ void test_live_equals_direct() {
     };
     CHECK(same_sequence(direct.notes, live.notes));
     CHECK(same_sequence(direct.harmony_notes, live.harmony_notes));
+    CHECK(same_sequence(direct.bass_notes, live.bass_notes));
+    const size_t bn = std::min(direct.basses.size(), live.basses.size());
+    CHECK(bn > 100 && std::abs((long)direct.basses.size() - (long)live.basses.size()) <= 2);
+    bool same_bass = true;
+    for (size_t i = 0; i < bn && same_bass; ++i) {
+        const HarmRec &x = direct.basses[i], &y = live.basses[i];
+        same_bass = x.time == y.time && x.bar == y.bar && x.step == y.step && x.velocity == y.velocity &&
+                    x.steps == y.steps && x.n0 == y.n0;
+    }
+    CHECK(same_bass);
     // аккорды: те же события с теми же плановыми временами
     const size_t h = std::min(direct.harmonies.size(), live.harmonies.size());
     CHECK(h > 100);
@@ -406,7 +456,12 @@ void test_tempo_30_minutes() {
     CHECK(live.stats.time_ms == 1800000);
     CHECK(live.stats.bars_produced > 700);
     CHECK(live.bad_off == 0 && live.active == 0);
-    CHECK(live.max_active <= (int)(VOICEMGR_BUDGET_MELODY + VOICEMGR_BUDGET_HARMONY));
+    CHECK(live.max_active <= (int)(VOICEMGR_BUDGET_MELODY + VOICEMGR_BUDGET_HARMONY + VOICEMGR_BUDGET_BASS));
+    CHECK(live.bass_max_active == (int)VOICEMGR_BUDGET_BASS);       // одна басовая нота за раз
+    CHECK(live.bass_notes.size() > 1500 && live.basses.size() > 700);
+    uint32_t bass_late = 0;
+    for (const HarmRec &br : live.basses) bass_late = std::max(bass_late, br.seen_ms - br.time);
+    CHECK(bass_late <= 3);
     CHECK(live.harmony_max_active == (int)HARMONY_MAX_NOTES);       // аккорды звучат полным трезвучием
     CHECK(live.harmony_notes.size() > 2000);
     CHECK(live.harmonies.size() > 800);                 // около 738 тактов, часть с двумя аккордами
@@ -431,7 +486,7 @@ void test_underrun() {
     CHECK(t.notes.empty());                              // тишина
     uint32_t silent_events = 0;
     const Sequencer_Sink count_sink{nullptr, [](void *c, const Sequencer_EventInfo *) { ++*static_cast<uint32_t *>(c); },
-                                    nullptr, nullptr, &silent_events, nullptr, nullptr, nullptr};
+                                    nullptr, nullptr, &silent_events, nullptr, nullptr, nullptr, nullptr};
     LivePlayer_DrainLog(&count_sink);
     CHECK(silent_events == 4);
     for (frames = 0; frames < 20 * 48000; frames += 128) {
@@ -489,6 +544,34 @@ void test_with_synth() {
     CHECK(Synth_GetActiveVoices() == 0);
 }
 
+// Запас по громкости: все три партии (мелодия, аккорды, бас) на десяти разных сочинениях по 5 минут остаются
+// ниже порога лимитера (0,6 шкалы): его искажения не слышны, события не теряются.
+void test_level_headroom() {
+    const LivePlayer_Engine engine{SynOn, SynOff, SynAll};
+    int worst = 0;
+    for (uint32_t seed : {1u, 2u, 3u, 7u, 42u, 12345u, 99999u, 0xdeadbeefu, 0x50555252u, 1000003u}) {
+        Synth_Init();
+        LivePlayer_Init(seed, &engine);
+        LivePlayer_SetHarmony(1);
+        LivePlayer_SetBass(1);
+        LivePlayer_Produce();
+        LivePlayer_Start();
+        int16_t block[256];
+        for (uint32_t b = 0; b < 300 * 375; ++b) {
+            LivePlayer_Produce();
+            LivePlayer_Render(128);
+            Synth_Render(block, 128);
+            for (int i = 0; i < 256; ++i) worst = std::max(worst, std::abs((int)block[i]));
+        }
+        CHECK(Synth_GetDroppedEvents() == 0);
+        LivePlayer_Stats st;
+        LivePlayer_GetStats(&st);
+        CHECK(st.underruns == 0);
+    }
+    CHECK(worst > 10000);                                // музыка звучит
+    CHECK(worst < 19660);                                // и без искажений лимитера
+}
+
 }  // namespace
 
 int main() {
@@ -501,5 +584,6 @@ int main() {
     test_tempo_30_minutes();
     test_underrun();
     test_with_synth();
+    test_level_headroom();
     return purrmidi_test::Finish("test_live_player");
 }

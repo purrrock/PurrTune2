@@ -18,6 +18,7 @@
 #define SEQUENCER_H
 
 #include <stdint.h>
+#include "bass.h"
 #include "composer.h"
 #include "harmony.h"
 #include "music_bar.h"
@@ -46,7 +47,7 @@ typedef struct
   const Music_Event *event;
 } Sequencer_EventInfo;
 
-/* Describes the chord that starts now (the harmony part) */
+/* Describes the chord (harmony part) or the bass note that starts now */
 typedef struct
 {
   uint32_t time;              /* start time, ms */
@@ -56,10 +57,14 @@ typedef struct
   uint8_t velocity;
   uint8_t steps;              /* planned length in steps */
   uint8_t note_count;
-  uint8_t notes[HARMONY_MAX_NOTES];
+  uint8_t notes[PART_MAX_NOTES];
 } Sequencer_HarmonyInfo;
 
+/* The bass note is described the same way: note_count is 1 */
+typedef Sequencer_HarmonyInfo Sequencer_BassInfo;
+
 /* The part that plays a note: the same numbers as Voice_Part of the voice manager */
+#define SEQ_PART_BASS     0U
 #define SEQ_PART_MELODY   1U
 #define SEQ_PART_HARMONY  2U
 
@@ -79,6 +84,8 @@ typedef struct
    * instead of note_on / note_off: e.g. the MIDI file puts every part on its own channel. */
   void (*note_on_part)(void *ctx, uint8_t part, uint8_t note, uint8_t velocity);
   void (*note_off_part)(void *ctx, uint8_t part, uint8_t note);
+  /* A bass note starts; called before its note_on call */
+  void (*bass_start)(void *ctx, const Sequencer_BassInfo *info);
 } Sequencer_Sink;
 
 /* Where the bars come from. Fills `bar` (the melody events, the info of the bar and its chords) and returns 1, or 0
@@ -97,6 +104,9 @@ void Sequencer_SetBarSource(Sequencer_BarSource source);
 /* The harmony part (chords under the melody) for the bars that the sequencer takes from the composer itself; with a
  * bar source the source decides. Off by default. Call after Sequencer_Init(). */
 void Sequencer_SetHarmony(uint8_t enabled);
+
+/* The bass part, the same way as the harmony: for the bars of the composer itself, off by default. */
+void Sequencer_SetBass(uint8_t enabled);
 
 /* Bars of silence played because the source had no bar ready */
 uint32_t Sequencer_GetUnderruns(void);

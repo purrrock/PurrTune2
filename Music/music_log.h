@@ -33,6 +33,9 @@ size_t MusicLog_FormatEvent(char *buffer, size_t size, const Sequencer_EventInfo
 /* "[ 12.450] step  0 | harmony A2 C3 F3  16 st v40" (no line end) */
 size_t MusicLog_FormatHarmony(char *buffer, size_t size, const Sequencer_HarmonyInfo *info);
 
+/* "[ 12.450] step  0 | bass A1  8 st v44" (no line end) */
+size_t MusicLog_FormatBass(char *buffer, size_t size, const Sequencer_BassInfo *info);
+
 #ifdef __cplusplus
 }
 #endif

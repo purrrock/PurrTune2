@@ -29,25 +29,19 @@
 
 #include <stdint.h>
 #include "composer.h"
+#include "part_event.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #define HARMONY_MAX_EVENTS    2U    /* chords in a bar */
-#define HARMONY_MAX_NOTES     3U    /* a triad: the harmony budget of the voice manager */
+#define HARMONY_MAX_NOTES     PART_MAX_NOTES   /* a triad */
 #define HARMONY_NOTE_LOW      45U   /* A2 */
 #define HARMONY_NOTE_HIGH     56U   /* G#3: one semitone below the lowest note of the melody */
 #define HARMONY_MAX_VELOCITY  50U
 
-typedef struct
-{
-  uint8_t at_step;      /* start in the bar, in steps 0..15 */
-  uint8_t steps;        /* length in steps; the chord ends at its end (less a short gap) */
-  uint8_t velocity;
-  uint8_t note_count;   /* 3 */
-  uint8_t notes[HARMONY_MAX_NOTES];   /* ascending */
-} Harmony_Event;
+typedef Part_Event Harmony_Event;   /* note_count is 3 */
 
 /* Forget the previous chord (voice leading starts afresh) */
 void Harmony_Init(void);

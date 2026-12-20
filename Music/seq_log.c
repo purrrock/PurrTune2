@@ -8,7 +8,7 @@
 #include <stddef.h>
 #include "seq_log.h"
 
-typedef enum { RECORD_BAR = 0, RECORD_EVENT, RECORD_HARMONY } RecordKind;
+typedef enum { RECORD_BAR = 0, RECORD_EVENT, RECORD_HARMONY, RECORD_BASS } RecordKind;
 
 typedef struct
 {
@@ -86,7 +86,22 @@ static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
   atomic_store_explicit(&head, h + 1U, memory_order_release);
 }
 
-static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL, OnHarmony, NULL, NULL };
+static void OnBass(void *ctx, const Sequencer_BassInfo *info)
+{
+  unsigned h;
+  Record *r = Reserve(&h);
+
+  (void)ctx;
+  if (r == NULL)
+  {
+    return;
+  }
+  r->kind = RECORD_BASS;
+  r->harmony_info = *info;
+  atomic_store_explicit(&head, h + 1U, memory_order_release);
+}
+
+static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL, OnHarmony, NULL, NULL, OnBass };
 
 void SeqLog_Init(void)
 {
@@ -122,6 +137,13 @@ uint32_t SeqLog_Drain(const Sequencer_Sink *out)
       if (out->bar_start != NULL)
       {
         out->bar_start(out->ctx, copy.bar, &copy.bar_info);
+      }
+    }
+    else if (copy.kind == RECORD_BASS)
+    {
+      if (out->bass_start != NULL)
+      {
+        out->bass_start(out->ctx, &copy.harmony_info);
       }
     }
     else if (copy.kind == RECORD_HARMONY)

@@ -127,3 +127,17 @@ size_t MusicLog_FormatHarmony(char *buffer, size_t size, const Sequencer_Harmony
   }
   return ((size_t)n < size) ? (size_t)n : (size - 1U);
 }
+
+size_t MusicLog_FormatBass(char *buffer, size_t size, const Sequencer_BassInfo *info)
+{
+  char name[5];
+  int n = snprintf(buffer, size, "[%3lu.%03lu] step %2u | bass %s %2u st v%u",
+                   (unsigned long)(info->time / 1000U), (unsigned long)(info->time % 1000U), (unsigned)info->step,
+                   MusicLog_NoteName(info->notes[0], name), (unsigned)info->steps, (unsigned)info->velocity);
+
+  if (n < 0)
+  {
+    return 0U;
+  }
+  return ((size_t)n < size) ? (size_t)n : (size - 1U);
+}

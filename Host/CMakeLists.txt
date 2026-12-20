@@ -27,6 +27,7 @@ endif()
 add_library(purrtune_music STATIC
     ${ROOT}/Composer/composer.c
     ${ROOT}/Composer/harmony.c
+    ${ROOT}/Composer/bass.c
     ${ROOT}/Music/rhythm.c
     ${ROOT}/Music/sequencer.c
     ${ROOT}/Music/voice_manager.c
@@ -88,6 +89,7 @@ purrtune_test(test_composer purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
 purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_harmony purrtune_music)
+purrtune_test(test_bass purrtune_music)
 purrtune_test(test_live_player purrtune_music purrtune_synth Threads::Threads)
 purrtune_test(test_test_tone purrtune_test_tone)
 purrtune_test(test_audio purrtune_audio)

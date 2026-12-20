@@ -159,6 +159,7 @@ struct Rec {
     uint32_t now = 0;
     int melody_active = 0, harmony_active = 0, melody_max = 0, harmony_max = 0, harmony_start_active = 0;
     int bad = 0;
+    int bass_events = 0;
     bool sounding[128] = {};
 };
 
@@ -169,6 +170,7 @@ void REvent(void *, const Sequencer_EventInfo *i) {
     g_rec->event_steps[i->bar].insert(i->step);
     g_rec->event_time[i->bar * 100 + i->step] = i->time;
 }
+void RBass(void *, const Sequencer_BassInfo *) { ++g_rec->bass_events; }
 void RHarmony(void *, const Sequencer_HarmonyInfo *i) {
     g_rec->chords.push_back({i->time, i->bar, i->step, i->steps, i->velocity, i->note_count, i->step_ms,
                              {i->notes[0], i->notes[1], i->notes[2]}});
@@ -196,7 +198,7 @@ void ROff(void *, uint8_t part, uint8_t n) {
 Rec Play(bool harmony, uint32_t seconds, int harmony_budget = -1, uint32_t stride = 1) {
     Rec r;
     g_rec = &r;
-    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff};
+    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff, RBass};
     Sequencer_Init(kSeed, &sink);
     Sequencer_SetHarmony(harmony ? 1 : 0);
     if (harmony_budget >= 0) CHECK(VoiceMgr_SetBudget(VOICE_PART_HARMONY, (uint8_t)harmony_budget) == 1);

@@ -77,7 +77,7 @@ void OnNoteOff(void *ctx, uint8_t note) {
 }
 
 Sequencer_Sink MakeSink(Recorder *r) {
-    return Sequencer_Sink{OnBar, OnEvent, OnNoteOn, OnNoteOff, r, nullptr, nullptr, nullptr};
+    return Sequencer_Sink{OnBar, OnEvent, OnNoteOn, OnNoteOff, r, nullptr, nullptr, nullptr, nullptr};
 }
 
 // Проигрывает bars тактов; jitter != 0 - вызовы Update() идут через случайные интервалы до jitter мс.

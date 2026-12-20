@@ -30,6 +30,7 @@ typedef struct
     int show_notes;
     int quiet;
     int harmony;
+    int bass;
     MidiWriter *midi;
     int stopped;
     uint32_t stop_time;
@@ -76,14 +77,20 @@ static void OnEvent(void *ctx, const Sequencer_EventInfo *info)
 /* The clock of the note_on/off callbacks is the clock of the main loop */
 static uint32_t now_ms;
 
-/* Every part has its own MIDI channel: the melody 0, the harmony 1 */
+/* Every part has its own MIDI channel: the melody 0, the harmony 1, the bass 2 */
 static uint8_t ChannelOf(uint8_t part)
 {
+    if (part == SEQ_PART_BASS) {
+        return 2u;
+    }
     return (part == SEQ_PART_HARMONY) ? 1u : 0u;
 }
 
 static const char *PartName(uint8_t part)
 {
+    if (part == SEQ_PART_BASS) {
+        return "bass";
+    }
     return (part == SEQ_PART_HARMONY) ? "harm" : "melo";
 }
 
@@ -132,6 +139,20 @@ static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
     }
 }
 
+static void OnBass(void *ctx, const Sequencer_BassInfo *info)
+{
+    Context *c = (Context *)ctx;
+    char line[MUSIC_LOG_LINE_MAX];
+
+    if (c->stopped) {
+        return;
+    }
+    (void)MusicLog_FormatBass(line, sizeof line, info);
+    if (!c->quiet) {
+        puts(line);
+    }
+}
+
 static void SleepOneMs(void)
 {
 #ifdef _WIN32
@@ -146,14 +167,15 @@ static void SleepOneMs(void)
 static void Usage(const char *program)
 {
     fprintf(stderr,
-            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony]\n"
+            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony] [--no-bass]\n"
             "  --seed N     composer seed, decimal or 0x..., default 0x%08X\n"
             "  --bars N     number of bars to play, default 64\n"
             "  --midi FILE  write a Standard MIDI File (1 tick = 1 ms)\n"
             "  --notes      also print every note on / note off\n"
             "  --quiet      no text output (useful with --midi)\n"
             "  --realtime   run at real speed instead of as fast as possible\n"
-            "  --no-harmony melody only (by default the chords are played under it)\n",
+            "  --no-harmony no chords under the melody (by default they are played)\n"
+            "  --no-bass    no bass line (by default it is played)\n",
             program, (unsigned)COMPOSER_SEED);
 }
 
@@ -166,6 +188,7 @@ int main(int argc, char **argv)
 
     memset(&context, 0, sizeof context);
     context.harmony = 1;
+    context.bass = 1;
     context.max_bars = 64;
 
     for (int i = 1; i < argc; i++) {
@@ -179,6 +202,8 @@ int main(int argc, char **argv)
             context.show_notes = 1;
         } else if (strcmp(argv[i], "--no-harmony") == 0) {
             context.harmony = 0;
+        } else if (strcmp(argv[i], "--no-bass") == 0) {
+            context.bass = 0;
         } else if (strcmp(argv[i], "--quiet") == 0) {
             context.quiet = 1;
         } else if (strcmp(argv[i], "--realtime") == 0) {
@@ -196,7 +221,7 @@ int main(int argc, char **argv)
         }
     }
 
-    Sequencer_Sink sink = {OnBar, OnEvent, NULL, NULL, &context, OnHarmony, OnNoteOn, OnNoteOff};
+    Sequencer_Sink sink = {OnBar, OnEvent, NULL, NULL, &context, OnHarmony, OnNoteOn, OnNoteOff, OnBass};
 
     if (!context.quiet) {
         printf("PurrTune2 host, seed 0x%08lX, %lu bars\n", (unsigned long)seed,
@@ -204,6 +229,7 @@ int main(int argc, char **argv)
     }
     Sequencer_Init(seed, &sink);
     Sequencer_SetHarmony((uint8_t)context.harmony);
+    Sequencer_SetBass((uint8_t)context.bass);
     Sequencer_Start(0);
 
     while (!context.stopped) {
