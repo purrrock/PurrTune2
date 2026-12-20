@@ -1,0 +1,293 @@
+=~=~=~=~=~=~=~=~=~=~=~= PuTTY log 2026.12.20 10:03:05 =~=~=~=~=~=~=~=~=~=~=~=
+
+PurrTune2 boot, SYSCLK=100000000 Hz, seed 0x50555252
+Audio started: sample rate 48000 Hz, block 128 frames, budget 266624 cycles
+--- bar 1 | composition 1 | part 1/4 A | bar 1/4 | chord Am | tempo 84%
+[  0.000] step  0 | A4  (69)  2 st v100 | STAC
+[  0.252] step  2 | B4  (71)  2 st v64 | STAC
+[  0.504] step  4 | C5  (72)  2 st v64 | STAC
+[  0.756] step  6 | D5  (74)  2 st v64 | STAC
+[  1.008] step  8 | E5  (76)  2 st v100 | STAC
+[  1.260] step 10 | F5  (77)  2 st v64 | STAC
+[  1.512] step 12 | G#5 (80)  2 st v64 | STAC
+[  1.764] step 14 | rest 2 st
+--- bar 2 | composition 1 | part 1/4 A | bar 2/4 | chord F | tempo 84%
+[  2.016] step  0 | A5  (81)  4 st v100 |
+[  2.520] step  4 | A5  (81)  2 st v64 | STAC
+[  2.772] step  6 | A5  (81)  2 st v64 | STAC
+[  3.024] step  8 | A5  (81)  2 st v100 | STAC
+[  3.276] step 10 | A5  (81)  2 st v64 | STAC
+[  3.528] step 12 | E5  (76)  2 st v64 | STAC
+[  3.780] step 14 | rest 2 st
+--- bar 3 | composition 1 | part 1/4 A | bar 3/4 | chord Dm | tempo 84%
+[  4.032] step  0 | A4  (69)  2 st v100 | STAC
+[  4.284] step  2 | B4  (71)  2 st v64 | STAC
+[  4.536] step  4 | C5  (72)  2 st v64 | STAC
+[  4.788] step  6 | D5  (74)  2 st v64 | STAC
+[  5.040] step  8 | F5  (77)  2 st v100 | STAC
+[  5.292] step 10 | A5  (81)  2 st v64 | STAC
+[  5.544] step 12 | G#5 (80)  2 st v64 | STAC
+[  5.796] step 14 | rest 2 st
+--- bar 4 | composition 1 | part 1/4 A | bar 4/4 | chord E | tempo 84%
+[  6.048] step  0 | G#5 (80)  4 st v100 |
+[  6.552] step  4 | A5  (81)  2 st v64 | STAC
+[  6.804] step  6 | G#5 (80)  2 st v64 | STAC
+[  7.056] step  8 | A5  (81)  8 st v100 |
+--- bar 5 | composition 1 | part 2/4 A | bar 1/4 | chord Am | tempo 84%
+[  8.064] step  0 | E5  (76)  2 st v64 | STAC p
+[  8.316] step  2 | F5  (77)  2 st v64 | STAC p
+[  8.568] step  4 | A5  (81)  2 st v64 | STAC p
+[  8.820] step  6 | G#5 (80)  2 st v64 | STAC p
+[  9.072] step  8 | A5  (81)  2 st v64 | STAC p
+[  9.324] step 10 | G#5 (80)  2 st v64 | STAC p
+[  9.576] step 12 | A5  (81)  2 st v64 | STAC p
+[  9.828] step 14 | rest 2 st
+# t=10 s, cpu=99999 kHz, button=0, voices max=1/8 dropped=0
+@ audio: blocks=3754 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72719 cyc (27%) avg=41495 cyc (15%) >80%=0 >100%=0
+@ voices=0: blocks=69 max=33458 cyc (12%) avg=15495 cyc (5%)
+@ voices=1: blocks=2004 max=51840 cyc (19%) avg=33701 cyc (12%)
+@ voices=2: blocks=1673 max=60738 cyc (22%) avg=51766 cyc (19%)
+@ voices=3: blocks=8 max=72719 cyc (27%) avg=70233 cyc (26%)
+@ synth: active voices=0, events dropped=0
+@ composer: bars=9 queued=4 underruns=0 log_dropped=0 music_time=10050 ms
+--- bar 6 | composition 1 | part 2/4 A | bar 2/4 | chord F | tempo 84%
+[ 10.080] step  0 | A5  (81)  4 st v64 | p
+[ 10.584] step  4 | A5  (81)  2 st v64 | STAC p
+[ 10.836] step  6 | A5  (81)  2 st v64 | STAC p
+[ 11.088] step  8 | A5  (81)  3 st v64 | p
+[ 11.466] step 11 | A5  (81)  3 st v100 | ACC p
+[ 11.844] step 14 | E5  (76)  2 st v64 | STAC p
+--- bar 7 | composition 1 | part 2/4 A | bar 3/4 | chord Dm | tempo 84%
+[ 12.096] step  0 | A4  (69)  2 st v64 | STAC p
+[ 12.348] step  2 | B4  (71)  2 st v64 | STAC p
+[ 12.600] step  4 | C5  (72)  2 st v64 | STAC p
+[ 12.852] step  6 | D5  (74)  2 st v64 | STAC p
+[ 13.104] step  8 | F5  (77)  2 st v64 | STAC p
+[ 13.356] step 10 | A5  (81)  2 st v64 | STAC p
+[ 13.608] step 12 | G#5 (80)  2 st v64 | STAC p
+[ 13.860] step 14 | rest 2 st
+--- bar 8 | composition 1 | part 2/4 A | bar 4/4 | chord E | tempo 84%
+[ 14.112] step  0 | G#5 (80)  4 st v64 | p
+[ 14.616] step  4 | A5  (81)  2 st v64 | STAC p
+[ 14.868] step  6 | G#5 (80)  2 st v64 | STAC p
+[ 15.120] step  8 | A5  (81)  6 st v64 | p
+[ 15.876] step 14 | rest 2 st
+--- bar 9 | composition 1 | part 3/4 B | bar 1/4 | chord Am | tempo 84%
+[ 16.128] step  0 | E5  (76)  8 st v100 | GLIDE f ARP A5 C6
+[ 17.136] step  8 | E5  (76)  6 st v100 | f
+[ 17.892] step 14 | G#5 (80)  2 st v100 | STAC f
+--- bar 10 | composition 1 | part 3/4 B | bar 2/4 | chord E | tempo 84%
+[ 18.144] step  0 | E5  (76)  8 st v100 | f ARP G#5 B5
+[ 19.152] step  8 | E5  (76)  4 st v100 | f
+[ 19.656] step 12 | F5  (77)  2 st v100 | f
+[ 19.908] step 14 | E5  (76)  2 st v100 | f
+# t=20 s, cpu=100000 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=7504 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=44444 cyc (16%) >80%=0 >100%=0
+@ voices=0: blocks=115 max=33458 cyc (12%) avg=15442 cyc (5%)
+@ voices=1: blocks=3701 max=69954 cyc (26%) avg=33682 cyc (12%)
+@ voices=2: blocks=2795 max=69857 cyc (26%) avg=51771 cyc (19%)
+@ voices=3: blocks=893 max=72818 cyc (27%) avg=69855 cyc (26%)
+@ synth: active voices=2, events dropped=0
+@ composer: bars=14 queued=4 underruns=0 log_dropped=0 music_time=20056 ms
+--- bar 11 | composition 1 | part 3/4 B | bar 3/4 | chord Am | tempo 84%
+[ 20.160] step  0 | E5  (76)  8 st v100 | f
+[ 21.168] step  8 | E5  (76)  6 st v100 | f
+[ 21.924] step 14 | G#5 (80)  2 st v100 | STAC f
+--- bar 12 | composition 1 | part 3/4 B | bar 4/4 | chord E | tempo 84%
+[ 22.176] step  0 | G#5 (80)  8 st v100 | f ARP B5 E6
+[ 23.184] step  8 | G#5 (80)  6 st v100 | f
+[ 23.940] step 14 | rest 2 st
+--- bar 13 | composition 1 | part 4/4 A | bar 1/4 | chord Am | tempo 84%
+[ 24.192] step  0 | A5  (81)  2 st v100 | STAC GLIDE
+[ 24.444] step  2 | G#5 (80)  2 st v64 | STAC
+[ 24.696] step  4 | A5  (81)  2 st v64 | STAC
+[ 24.948] step  6 | G#5 (80)  2 st v64 | STAC
+[ 25.200] step  8 | A5  (81)  2 st v100 | STAC
+[ 25.452] step 10 | G#5 (80)  2 st v64 | STAC
+[ 25.704] step 12 | A5  (81)  2 st v64 | STAC
+[ 25.956] step 14 | rest 2 st
+--- bar 14 | composition 1 | part 4/4 A | bar 2/4 | chord F | tempo 84%
+[ 26.208] step  0 | A5  (81)  4 st v100 |
+[ 26.712] step  4 | A5  (81)  2 st v64 | STAC
+[ 26.964] step  6 | A5  (81)  2 st v64 | STAC
+[ 27.216] step  8 | A5  (81)  2 st v100 | STAC
+[ 27.468] step 10 | A5  (81)  2 st v64 | STAC
+[ 27.720] step 12 | E5  (76)  2 st v64 | STAC
+[ 27.972] step 14 | rest 2 st
+--- bar 15 | composition 1 | part 4/4 A | bar 3/4 | chord E | tempo 84%
+[ 28.224] step  0 | B4  (71)  2 st v100 | STAC
+[ 28.476] step  2 | C5  (72)  2 st v64 | STAC
+[ 28.728] step  4 | D5  (74)  2 st v64 | STAC
+[ 28.980] step  6 | E5  (76)  2 st v64 | STAC
+[ 29.232] step  8 | G#5 (80)  2 st v100 | STAC
+[ 29.484] step 10 | A5  (81)  2 st v64 | STAC
+[ 29.736] step 12 | G#5 (80)  2 st v64 | STAC
+[ 29.988] step 14 | A5  (81)  2 st v64 | STAC
+# t=30 s, cpu=99999 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=11254 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=44016 cyc (16%) >80%=0 >100%=0
+@ voices=0: blocks=161 max=33458 cyc (12%) avg=15476 cyc (5%)
+@ voices=1: blocks=5823 max=69954 cyc (26%) avg=33670 cyc (12%)
+@ voices=2: blocks=3944 max=69857 cyc (26%) avg=51770 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=2, events dropped=0
+@ composer: bars=19 queued=4 underruns=0 log_dropped=0 music_time=30056 ms
+--- bar 16 | composition 1 | part 4/4 A | bar 4/4 | chord Am | tempo 134%
+[ 30.240] step  0 | E5  (76)  4 st v100 |
+[ 30.816] step  4 | G#5 (80)  4 st v64 |
+[ 31.472] step  8 | A5  (81)  8 st v100 | f
+--- bar 17 | pause
+[ 33.080] step  0 | pause 16 st
+--- bar 18 | pause
+[ 35.480] step  0 | pause 16 st
+--- bar 19 | pause
+[ 37.880] step  0 | pause 16 st
+# t=40 s, cpu=99999 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=15004 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=38727 cyc (14%) >80%=0 >100%=0
+@ voices=0: blocks=2666 max=33587 cyc (12%) avg=14997 cyc (5%)
+@ voices=1: blocks=6716 max=69954 cyc (26%) avg=33660 cyc (12%)
+@ voices=2: blocks=4296 max=69857 cyc (26%) avg=51767 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=0, events dropped=0
+@ composer: bars=23 queued=4 underruns=0 log_dropped=0 music_time=40050 ms
+--- bar 20 | pause
+[ 40.280] step  0 | pause 16 st
+--- bar 21 | composition 2 | part 1/4 A | bar 1/4 | chord Am | tempo 108%
+[ 42.680] step  0 | E5  (76)  3 st v100 |
+[ 43.166] step  3 | D5  (74)  3 st v100 | ACC
+[ 43.652] step  6 | F5  (77)  2 st v64 | STAC
+[ 43.976] step  8 | E5  (76)  4 st v100 |
+[ 44.624] step 12 | G#5 (80)  4 st v64 |
+--- bar 22 | composition 2 | part 1/4 A | bar 2/4 | chord F | tempo 108%
+[ 45.272] step  0 | A5  (81)  2 st v100 |
+[ 45.596] step  2 | A5  (81)  2 st v64 |
+[ 45.920] step  4 | F5  (77)  4 st v64 |
+[ 46.568] step  8 | A5  (81)  4 st v100 |
+[ 47.216] step 12 | F5  (77)  2 st v64 |
+[ 47.540] step 14 | E5  (76)  2 st v64 |
+--- bar 23 | composition 2 | part 1/4 A | bar 3/4 | chord Dm | tempo 108%
+[ 47.864] step  0 | A4  (69)  3 st v100 |
+[ 48.350] step  3 | G#4 (68)  3 st v100 | ACC
+[ 48.836] step  6 | A4  (69)  2 st v64 | STAC
+[ 49.160] step  8 | A4  (69)  4 st v100 |
+[ 49.808] step 12 | C5  (72)  4 st v64 |
+# t=50 s, cpu=100000 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=18754 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=38017 cyc (14%) >80%=0 >100%=0
+@ voices=0: blocks=3667 max=33587 cyc (12%) avg=14987 cyc (5%)
+@ voices=1: blocks=8117 max=69954 cyc (26%) avg=33664 cyc (12%)
+@ voices=2: blocks=5644 max=69857 cyc (26%) avg=51762 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=2, events dropped=0
+@ composer: bars=27 queued=4 underruns=0 log_dropped=0 music_time=50056 ms
+--- bar 24 | composition 2 | part 1/4 A | bar 4/4 | chord E | tempo 108%
+[ 50.456] step  0 | B4  (71)  2 st v100 |
+[ 50.780] step  2 | C5  (72)  2 st v64 |
+[ 51.104] step  4 | A4  (69)  4 st v64 |
+[ 51.752] step  8 | A4  (69)  8 st v100 |
+--- bar 25 | composition 2 | part 2/4 A | bar 1/4 | chord Am | tempo 108%
+[ 53.048] step  0 | A4  (69)  3 st v64 | p
+[ 53.534] step  3 | G#4 (68)  3 st v100 | ACC p
+[ 54.020] step  6 | A4  (69)  2 st v64 | STAC p
+[ 54.344] step  8 | A4  (69)  4 st v64 | p
+[ 54.992] step 12 | C5  (72)  4 st v64 | p
+--- bar 26 | composition 2 | part 2/4 A | bar 2/4 | chord F | tempo 108%
+[ 55.640] step  0 | A4  (69)  2 st v64 | p
+[ 55.964] step  2 | B4  (71)  2 st v64 | p
+[ 56.288] step  4 | A4  (69)  4 st v64 | p
+[ 56.936] step  8 | C5  (72)  2 st v64 | p
+[ 57.260] step 10 | E5  (76)  2 st v64 | p
+[ 57.584] step 12 | E5  (76)  4 st v64 | p
+--- bar 27 | composition 2 | part 2/4 A | bar 3/4 | chord Dm | tempo 108%
+[ 58.232] step  0 | A4  (69)  3 st v64 | p
+[ 58.718] step  3 | G#4 (68)  3 st v100 | ACC p
+[ 59.204] step  6 | A4  (69)  2 st v64 | STAC p
+[ 59.528] step  8 | A4  (69)  4 st v64 | p
+# t=60 s, cpu=100000 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=22504 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=38572 cyc (14%) >80%=0 >100%=0
+@ voices=0: blocks=3667 max=33587 cyc (12%) avg=14987 cyc (5%)
+@ voices=1: blocks=10273 max=69954 cyc (26%) avg=33662 cyc (12%)
+@ voices=2: blocks=7238 max=69857 cyc (26%) avg=51760 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=1, events dropped=0
+@ composer: bars=31 queued=4 underruns=0 log_dropped=0 music_time=60053 ms
+[ 60.176] step 12 | C5  (72)  4 st v64 | p
+--- bar 28 | composition 2 | part 2/4 A | bar 4/4 | chord E | tempo 108%
+[ 60.824] step  0 | B4  (71)  2 st v64 | p
+[ 61.148] step  2 | C5  (72)  2 st v64 | p
+[ 61.472] step  4 | A4  (69)  4 st v64 | p
+[ 62.120] step  8 | A4  (69)  6 st v64 | p
+[ 63.092] step 14 | rest 2 st
+--- bar 29 | composition 2 | part 3/4 B | bar 1/4 | chord Am | tempo 108%
+[ 63.416] step  0 | E5  (76)  4 st v100 | GLIDE f
+[ 64.064] step  4 | rest 2 st
+[ 64.388] step  6 | G#5 (80)  2 st v100 | STAC f
+[ 64.712] step  8 | A5  (81)  4 st v100 | f
+[ 65.360] step 12 | G#5 (80)  2 st v100 | STAC f
+[ 65.684] step 14 | A5  (81)  2 st v100 | STAC f
+--- bar 30 | composition 2 | part 3/4 B | bar 2/4 | chord E | tempo 108%
+[ 66.008] step  0 | E5  (76)  8 st v100 | f
+[ 67.304] step  8 | E5  (76)  4 st v100 | f
+[ 67.952] step 12 | rest 2 st
+[ 68.276] step 14 | E5  (76)  2 st v100 | STAC f
+--- bar 31 | composition 2 | part 3/4 B | bar 3/4 | chord Am | tempo 108%
+[ 68.600] step  0 | E5  (76)  4 st v100 | f
+[ 69.248] step  4 | rest 2 st
+[ 69.572] step  6 | G#5 (80)  2 st v100 | STAC f
+[ 69.896] step  8 | A5  (81)  4 st v100 | f
+# t=70 s, cpu=100000 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=26254 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=38352 cyc (14%) >80%=0 >100%=0
+@ voices=0: blocks=3721 max=33587 cyc (12%) avg=15004 cyc (5%)
+@ voices=1: blocks=13206 max=69954 cyc (26%) avg=33645 cyc (12%)
+@ voices=2: blocks=8001 max=69857 cyc (26%) avg=51759 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=1, events dropped=0
+@ composer: bars=35 queued=4 underruns=0 log_dropped=0 music_time=70056 ms
+[ 70.544] step 12 | G#5 (80)  2 st v100 | STAC f
+[ 70.868] step 14 | A5  (81)  2 st v100 | STAC f
+--- bar 32 | composition 2 | part 3/4 B | bar 4/4 | chord E | tempo 108%
+[ 71.192] step  0 | G#5 (80)  8 st v100 | f
+[ 72.488] step  8 | G#5 (80)  6 st v100 | f
+[ 73.460] step 14 | rest 2 st
+--- bar 33 | composition 2 | part 4/4 A | bar 1/4 | chord Am | tempo 108%
+[ 73.784] step  0 | A5  (81)  3 st v100 | GLIDE
+[ 74.270] step  3 | G#5 (80)  3 st v100 | ACC
+[ 74.756] step  6 | A5  (81)  2 st v64 | STAC
+[ 75.080] step  8 | A5  (81)  4 st v100 |
+[ 75.728] step 12 | F5  (77)  4 st v64 |
+--- bar 34 | composition 2 | part 4/4 A | bar 2/4 | chord F | tempo 108%
+[ 76.376] step  0 | C5  (72)  2 st v100 |
+[ 76.700] step  2 | D5  (74)  2 st v64 |
+[ 77.024] step  4 | B4  (71)  4 st v64 |
+[ 77.672] step  8 | C5  (72)  4 st v100 |
+[ 78.320] step 12 | E5  (76)  2 st v64 |
+[ 78.644] step 14 | E5  (76)  2 st v64 |
+--- bar 35 | composition 2 | part 4/4 A | bar 3/4 | chord E | tempo 108%
+[ 78.968] step  0 | B4  (71)  3 st v100 |
+[ 79.454] step  3 | A4  (69)  3 st v100 | ACC
+[ 79.940] step  6 | C5  (72)  2 st v64 | STAC
+# t=80 s, cpu=99999 kHz, button=0, voices max=3/8 dropped=0
+@ audio: blocks=30004 late=0 silent=0 (stale=0 shed=0) err=0
+@ render: max=72818 cyc (27%) avg=38575 cyc (14%) >80%=0 >100%=0
+@ voices=0: blocks=3739 max=33587 cyc (12%) avg=15006 cyc (5%)
+@ voices=1: blocks=15573 max=69954 cyc (26%) avg=33642 cyc (12%)
+@ voices=2: blocks=9366 max=69857 cyc (26%) avg=51758 cyc (19%)
+@ voices=3: blocks=1326 max=72818 cyc (27%) avg=69852 cyc (26%)
+@ synth: active voices=2, events dropped=0
+@ composer: bars=39 queued=4 underruns=0 log_dropped=0 music_time=80056 ms
+[ 80.264] step  8 | B4  (71)  2 st v100 | STAC
+[ 80.588] step 10 | D5  (74)  2 st v64 | STAC
+[ 80.912] step 12 | C5  (72)  4 st v64 |
+--- bar 36 | composition 2 | part 4/4 A | bar 4/4 | chord Am | tempo 172%
+[ 81.560] step  0 | E4  (64)  4 st v100 |
+[ 82.304] step  4 | G#4 (68)  4 st v64 |
+[ 83.144] step  8 | A4  (69)  8 st v100 | f
+--- bar 37 | pause
+[ 85.208] step  0 | pause 16 st
+...
+далее аналогично
