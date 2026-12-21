@@ -48,6 +48,15 @@ extern "C" {
 #define SYNTH_VIOLIN_LEVEL  0.45f
 #endif
 
+/* Synthesized drums (Synth/Drums), mixed over everything else. Built in only with SYNTH_DRUMS_ENABLE=1
+ * (audio source 5); without it Synth_DrumNoteOn does nothing. */
+#ifndef SYNTH_DRUMS_ENABLE
+#define SYNTH_DRUMS_ENABLE  0
+#endif
+#ifndef SYNTH_DRUMS_LEVEL
+#define SYNTH_DRUMS_LEVEL  0.8f
+#endif
+
 typedef struct
 {
   uint8_t enabled;          /* the reverb is built in */
@@ -81,6 +90,9 @@ void Synth_SetVolume(uint8_t value);
 /* The violin: one voice, a new note over a sounding one is legato. Same context as Synth_NoteOn. */
 void Synth_ViolinNoteOn(uint8_t note, uint8_t velocity);
 void Synth_ViolinNoteOff(uint8_t note);
+
+/* A drum hit (General MIDI note, see drum_synth.h). From the RENDER context only: the drums have no queue. */
+void Synth_DrumNoteOn(uint8_t note, uint8_t velocity);
 
 /* Release every note (MIDI All Notes Off): the notes fade out with their release, no click */
 void Synth_AllNotesOff(void);

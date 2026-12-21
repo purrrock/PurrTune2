@@ -77,20 +77,26 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/Violin
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth/Drums
     ${CMAKE_CURRENT_SOURCE_DIR}/Composer
     ${CMAKE_CURRENT_SOURCE_DIR}/Music
 )
 
 # What the firmware plays: 0 test tone, 1 test melody on the E-Piano (default), 2 composer log
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
-set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test")
+set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test")
 
-# The violin is built into the adapter only for its test source: the normal builds are E-Piano only
+# The violin and the drums are built into the adapter only for their test sources: the normal builds are
+# E-Piano only
+set(PURRTUNE_VIOLIN 0)
+set(PURRTUNE_DRUMS 0)
 if(PURRTUNE_AUDIO_SOURCE EQUAL 4)
     set(PURRTUNE_VIOLIN 1)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_violin.c Synth/Violin/violin_synth.cpp)
-else()
-    set(PURRTUNE_VIOLIN 0)
+elseif(PURRTUNE_AUDIO_SOURCE EQUAL 5)
+    set(PURRTUNE_VIOLIN 1)
+    set(PURRTUNE_DRUMS 1)
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_drums.c Synth/Violin/violin_synth.cpp Synth/Drums/drum_synth.c)
 endif()
 
 # Reverb from PurrMidi (step B5): 0 off (the decision: it takes a third of the time budget, 87k cycles of
@@ -114,6 +120,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
     SYNTH_VIOLIN_ENABLE=${PURRTUNE_VIOLIN}
+    SYNTH_DRUMS_ENABLE=${PURRTUNE_DRUMS}
     SYNTH_REVERB_ENABLE=${PURRTUNE_REVERB}
     SYNTH_REVERB_DEFAULT_LEVEL=${PURRTUNE_REVERB_LEVEL}U
     LIVE_PLAYER_HARMONY=${PURRTUNE_HARMONY}
@@ -130,6 +137,7 @@ set(PURRTUNE_HOT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/Audio/audio_halves.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/PurrMidi/epiano_synth.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/Violin/violin_synth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Synth/Drums/drum_synth.c
     ${CMAKE_CURRENT_SOURCE_DIR}/Synth/synth_adapter.cpp
     # The sequencer runs in PendSV before every block
     ${CMAKE_CURRENT_SOURCE_DIR}/Music/sequencer.c

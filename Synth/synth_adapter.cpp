@@ -15,6 +15,10 @@
 #include "violin_synth.h"
 #endif
 
+#if SYNTH_DRUMS_ENABLE
+#include "drum_synth.h"
+#endif
+
 #if SYNTH_REVERB_ENABLE
 #include "reverb.h"
 #endif
@@ -84,6 +88,9 @@ void Synth_Init(void)
 #if SYNTH_VIOLIN_ENABLE
   ViolinSynth_Init();
 #endif
+#if SYNTH_DRUMS_ENABLE
+  DrumSynth_Init();
+#endif
   Synth_SetVolume(SYNTH_DEFAULT_VOLUME);
 #if SYNTH_REVERB_ENABLE
   g_reverb.Init();
@@ -140,6 +147,16 @@ void Synth_ViolinNoteOff(uint8_t note)
 #endif
 }
 
+void Synth_DrumNoteOn(uint8_t note, uint8_t velocity)
+{
+#if SYNTH_DRUMS_ENABLE
+  DrumSynth_NoteOn(note, velocity);
+#else
+  (void)note;
+  (void)velocity;
+#endif
+}
+
 void Synth_AllNotesOff(void)
 {
 #if SYNTH_VIOLIN_ENABLE
@@ -160,6 +177,9 @@ void Synth_Render(int16_t *stereo, uint32_t frames)
   EPianoSynth_FillStereoBuffer(stereo, frames);
 #if SYNTH_VIOLIN_ENABLE
   ViolinSynth_Mix(stereo, frames, SYNTH_VIOLIN_LEVEL);
+#endif
+#if SYNTH_DRUMS_ENABLE
+  DrumSynth_Mix(stereo, frames, SYNTH_DRUMS_LEVEL);
 #endif
   const uint32_t engine_cycles = Clock() - t0;
   const uint32_t budget = (uint32_t)(((uint64_t)g_block_budget * frames) / 128U);
@@ -190,6 +210,9 @@ void Synth_Render(int16_t *stereo, uint32_t frames)
   EPianoSynth_FillStereoBuffer(stereo, frames);
 #if SYNTH_VIOLIN_ENABLE
   ViolinSynth_Mix(stereo, frames, SYNTH_VIOLIN_LEVEL);
+#endif
+#if SYNTH_DRUMS_ENABLE
+  DrumSynth_Mix(stereo, frames, SYNTH_DRUMS_LEVEL);
 #endif
 #endif
 }

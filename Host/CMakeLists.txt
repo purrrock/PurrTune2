@@ -83,6 +83,15 @@ target_include_directories(purrtune_test_violin PUBLIC ${ROOT}/Synth ${ROOT}/Syn
 target_compile_definitions(purrtune_test_violin PUBLIC SYNTH_VIOLIN_ENABLE=1)
 target_link_libraries(purrtune_test_violin PUBLIC purrtune_epiano)
 
+# Ударные (шаг G): адаптер со скрипкой и ударными, тестовый ритм, запись в WAV
+add_library(purrtune_test_drums STATIC ${ROOT}/Synth/Drums/drum_synth.c ${ROOT}/Synth/Violin/violin_synth.cpp
+            ${ROOT}/Synth/synth_adapter.cpp ${ROOT}/Music/test_drums.c ${ROOT}/Music/script_player.c)
+target_include_directories(purrtune_test_drums PUBLIC ${ROOT}/Synth ${ROOT}/Synth/Violin ${ROOT}/Synth/Drums ${ROOT}/Music)
+target_compile_definitions(purrtune_test_drums PUBLIC SYNTH_VIOLIN_ENABLE=1 SYNTH_DRUMS_ENABLE=1)
+target_link_libraries(purrtune_test_drums PUBLIC purrtune_epiano)
+add_executable(purrtune_drums_wav drums_wav.cpp)
+target_link_libraries(purrtune_drums_wav PRIVATE purrtune_test_drums)
+
 find_package(Threads REQUIRED)
 enable_testing()
 
@@ -109,6 +118,7 @@ purrtune_test(test_synth_reverb purrtune_synth_reverb)
 purrtune_test(test_test_melody purrtune_test_melody)
 purrtune_test(test_test_stress purrtune_test_melody)
 purrtune_test(test_violin purrtune_test_violin)
+purrtune_test(test_drums purrtune_test_drums)
 
 # Тестовая мелодия на E-Piano в WAV, чтобы послушать на ПК: purrtune_melody_wav out.wav [кругов]
 add_executable(purrtune_melody_wav melody_wav.cpp)
