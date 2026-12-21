@@ -23,6 +23,7 @@ extern "C" {
 #define AUDIO_SOURCE_TEST_MELODY  1  /* the test melody on the E-Piano, no composer (step B3) */
 #define AUDIO_SOURCE_COMPOSER     2  /* the composer log in the main loop; the E-Piano is silent until step C4 */
 #define AUDIO_SOURCE_STRESS       3  /* worst-case load for the E-Piano: 8 voices, tails, a storm of new notes (step B4) */
+#define AUDIO_SOURCE_VIOLIN       4  /* violin melody over E-Piano chords and bass, to measure the load (step G) */
 #ifndef AUDIO_SOURCE
 #define AUDIO_SOURCE  AUDIO_SOURCE_TEST_MELODY
 #endif

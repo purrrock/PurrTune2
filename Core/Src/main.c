@@ -34,6 +34,7 @@
 #include "test_melody.h"
 #include "test_stress.h"
 #include "test_tone.h"
+#include "test_violin.h"
 #include "composer.h"
 #include "live_player.h"
 #include "music_console.h"
@@ -48,6 +49,11 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#if AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN
+#define LOAD_CLASS_NAME  "section"
+#else
+#define LOAD_CLASS_NAME  "voices"
+#endif
 
 /* USER CODE END PD */
 
@@ -79,7 +85,7 @@ static uint32_t AudioCycles(void)
 
 /* Render callbacks of the audio engine. They run in PendSV, next to Synth_Render: the notes and the render
  * are in the same context. After the render they tell the engine how many voices sound (load class). */
-#if AUDIO_SOURCE != AUDIO_SOURCE_TONE
+#if AUDIO_SOURCE != AUDIO_SOURCE_TONE && AUDIO_SOURCE != AUDIO_SOURCE_VIOLIN
 static void SynthRender(int16_t *stereo, uint32_t frames)
 {
   Synth_Render(stereo, frames);
@@ -108,6 +114,15 @@ static void StressRender(int16_t *stereo, uint32_t frames)
 {
   TestStress_Update(frames);
   SynthRender(stereo, frames);
+}
+#endif
+
+#if AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN
+static void ViolinRender(int16_t *stereo, uint32_t frames)
+{
+  TestViolin_Update(frames);
+  Synth_Render(stereo, frames);
+  Audio_SetLoadClass(TestViolin_GetSection());  /* here the load is measured by section, not by voices */
 }
 #endif
 
@@ -162,6 +177,12 @@ int main(void)
     Synth_Init();
     TestMelody_Init(&melody_sink);
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, MelodyRender};
+#elif AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN
+    const TestViolin_Sink violin_sink = {Synth_NoteOn, Synth_NoteOff, Synth_ViolinNoteOn, Synth_ViolinNoteOff,
+                                         Synth_AllNotesOff};
+    Synth_Init();
+    TestViolin_Init(&violin_sink);
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, ViolinRender};
 #elif AUDIO_SOURCE == AUDIO_SOURCE_STRESS
     const TestStress_Sink stress_sink = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
     Synth_Init();
@@ -249,7 +270,7 @@ int main(void)
       /* Render time by the number of sounding voices (step B4): only the classes that occurred */
       for (unsigned c = 0u; c < AUDIO_LOAD_CLASSES; c++) {
         if (audio.class_blocks[c] != 0u) {
-          Diag_Printf("@ voices=%u: blocks=%lu max=%lu cyc (%lu%%) avg=%lu cyc (%lu%%)\r\n", c,
+          Diag_Printf("@ " LOAD_CLASS_NAME "=%u: blocks=%lu max=%lu cyc (%lu%%) avg=%lu cyc (%lu%%)\r\n", c,
                       (unsigned long)audio.class_blocks[c], (unsigned long)audio.class_max_cycles[c],
                       (unsigned long)(audio.class_max_cycles[c] / (audio.budget_cycles / 100u)),
                       (unsigned long)audio.class_avg_cycles[c],
@@ -280,6 +301,9 @@ int main(void)
                   (unsigned long)live.bars_produced, (unsigned long)live.queued_bars,
                   (unsigned long)live.underruns, (unsigned long)live.log_dropped,
                   (unsigned long)live.time_ms);
+#endif
+#if AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN
+      Diag_Printf("@ violin: loops=%lu\r\n", (unsigned long)TestViolin_GetLoops());
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_STRESS
       Diag_Printf("@ stress: loops=%lu\r\n", (unsigned long)TestStress_GetLoops());

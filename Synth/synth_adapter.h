@@ -38,6 +38,16 @@ extern "C" {
 #define SYNTH_REVERB_DEFAULT_LEVEL  20U   /* "a little" (PurrMidi default) */
 #endif
 
+/* Violin for the melody (Synth/Violin), mixed over the E-Piano. Built in only with SYNTH_VIOLIN_ENABLE=1
+ * (audio source 4, the measurement melody); without it these functions do nothing. */
+#ifndef SYNTH_VIOLIN_ENABLE
+#define SYNTH_VIOLIN_ENABLE  0
+#endif
+/* Level of the violin in the mix: about the loudness of the E-Piano melody at SYNTH_DEFAULT_VOLUME */
+#ifndef SYNTH_VIOLIN_LEVEL
+#define SYNTH_VIOLIN_LEVEL  0.45f
+#endif
+
 typedef struct
 {
   uint8_t enabled;          /* the reverb is built in */
@@ -67,6 +77,10 @@ void Synth_NoteOff(uint8_t note);
 
 /* Output level, MIDI CC 7: 0..127 (127 is full level, which is 2.1 times louder than the default) */
 void Synth_SetVolume(uint8_t value);
+
+/* The violin: one voice, a new note over a sounding one is legato. Same context as Synth_NoteOn. */
+void Synth_ViolinNoteOn(uint8_t note, uint8_t velocity);
+void Synth_ViolinNoteOff(uint8_t note);
 
 /* Release every note (MIDI All Notes Off): the notes fade out with their release, no click */
 void Synth_AllNotesOff(void);

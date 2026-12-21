@@ -76,6 +76,13 @@ add_library(purrtune_test_melody STATIC ${ROOT}/Music/test_melody.c ${ROOT}/Musi
 target_include_directories(purrtune_test_melody PUBLIC ${ROOT}/Music)
 target_link_libraries(purrtune_test_melody PUBLIC purrtune_synth)
 
+# Скрипка и её замерочная мелодия (шаг G): адаптер, собранный с SYNTH_VIOLIN_ENABLE=1
+add_library(purrtune_test_violin STATIC ${ROOT}/Synth/Violin/violin_synth.cpp ${ROOT}/Synth/synth_adapter.cpp
+            ${ROOT}/Music/test_violin.c ${ROOT}/Music/script_player.c)
+target_include_directories(purrtune_test_violin PUBLIC ${ROOT}/Synth ${ROOT}/Synth/Violin ${ROOT}/Music)
+target_compile_definitions(purrtune_test_violin PUBLIC SYNTH_VIOLIN_ENABLE=1)
+target_link_libraries(purrtune_test_violin PUBLIC purrtune_epiano)
+
 find_package(Threads REQUIRED)
 enable_testing()
 
@@ -101,6 +108,7 @@ purrtune_test(test_synth_adapter purrtune_synth)
 purrtune_test(test_synth_reverb purrtune_synth_reverb)
 purrtune_test(test_test_melody purrtune_test_melody)
 purrtune_test(test_test_stress purrtune_test_melody)
+purrtune_test(test_violin purrtune_test_violin)
 
 # Тестовая мелодия на E-Piano в WAV, чтобы послушать на ПК: purrtune_melody_wav out.wav [кругов]
 add_executable(purrtune_melody_wav melody_wav.cpp)

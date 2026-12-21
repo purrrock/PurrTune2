@@ -11,6 +11,9 @@
 #include "synth_adapter.h"
 #include "epiano_synth.h"
 #include "synth_common.h"
+#if SYNTH_VIOLIN_ENABLE
+#include "violin_synth.h"
+#endif
 
 #if SYNTH_REVERB_ENABLE
 #include "reverb.h"
@@ -78,6 +81,9 @@ void Synth_Init(void)
 {
   synth::EnableFlushToZero();
   EPianoSynth_Init();
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_Init();
+#endif
   Synth_SetVolume(SYNTH_DEFAULT_VOLUME);
 #if SYNTH_REVERB_ENABLE
   g_reverb.Init();
@@ -115,8 +121,30 @@ void Synth_NoteOff(uint8_t note)
   EPianoSynth_NoteOff(note);
 }
 
+void Synth_ViolinNoteOn(uint8_t note, uint8_t velocity)
+{
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_NoteOn(note, velocity);
+#else
+  (void)note;
+  (void)velocity;
+#endif
+}
+
+void Synth_ViolinNoteOff(uint8_t note)
+{
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_NoteOff(note);
+#else
+  (void)note;
+#endif
+}
+
 void Synth_AllNotesOff(void)
 {
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_ControlChange(120U, 0U);   /* All Sound Off: the string dies in 20 ms */
+#endif
   EPianoSynth_ControlChange(kCcAllNotesOff, 0U);
 }
 
@@ -130,6 +158,9 @@ void Synth_Render(int16_t *stereo, uint32_t frames)
   /* The guard looks at the time of the engine alone, so that the effect does not rock its own decision */
   const uint32_t t0 = Clock();
   EPianoSynth_FillStereoBuffer(stereo, frames);
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_Mix(stereo, frames, SYNTH_VIOLIN_LEVEL);
+#endif
   const uint32_t engine_cycles = Clock() - t0;
   const uint32_t budget = (uint32_t)(((uint64_t)g_block_budget * frames) / 128U);
   const bool allowed = g_guard.Update(engine_cycles, budget);
@@ -157,6 +188,9 @@ void Synth_Render(int16_t *stereo, uint32_t frames)
   }
 #else
   EPianoSynth_FillStereoBuffer(stereo, frames);
+#if SYNTH_VIOLIN_ENABLE
+  ViolinSynth_Mix(stereo, frames, SYNTH_VIOLIN_LEVEL);
+#endif
 #endif
 }
 
@@ -192,7 +226,11 @@ void Synth_GetReverbStats(Synth_ReverbStats *out)
 
 uint32_t Synth_GetDroppedEvents(void)
 {
+#if SYNTH_VIOLIN_ENABLE
+  return EPianoSynth_GetDroppedEventCount() + ViolinSynth_GetDroppedEventsCount();
+#else
   return EPianoSynth_GetDroppedEventCount();
+#endif
 }
 
 uint32_t Synth_GetActiveVoices(void)
