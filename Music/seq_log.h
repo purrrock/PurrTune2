@@ -25,10 +25,12 @@ extern "C" {
 
 void SeqLog_Init(void);
 
-/* Sink for the sequencer (producer side). Only bar_start, event_start, harmony_start and bass_start are used. */
+/* Sink for the sequencer (producer side). Only bar_start, event_start, harmony_start, bass_start and
+ * arpeggio_start are used. */
 const Sequencer_Sink *SeqLog_GetSink(void);
 
-/* Consumer (main loop): replays every record into `out` (bar_start, event_start, harmony_start, bass_start), returns how many */
+/* Consumer (main loop): replays every record into `out` (bar_start, event_start, harmony_start, bass_start,
+ * arpeggio_start), returns how many */
 uint32_t SeqLog_Drain(const Sequencer_Sink *out);
 
 /* Records lost because the ring was full */

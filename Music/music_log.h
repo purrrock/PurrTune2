@@ -36,6 +36,9 @@ size_t MusicLog_FormatHarmony(char *buffer, size_t size, const Sequencer_Harmony
 /* "[ 12.450] step  0 | bass A1  8 st v44" (no line end) */
 size_t MusicLog_FormatBass(char *buffer, size_t size, const Sequencer_BassInfo *info);
 
+/* "[ 12.450] step  0 | arp C6 E6 A6 every 2 st v36" (no line end) */
+size_t MusicLog_FormatArpeggio(char *buffer, size_t size, const Sequencer_ArpeggioInfo *info);
+
 #ifdef __cplusplus
 }
 #endif

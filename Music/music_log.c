@@ -141,3 +141,25 @@ size_t MusicLog_FormatBass(char *buffer, size_t size, const Sequencer_BassInfo *
   }
   return ((size_t)n < size) ? (size_t)n : (size - 1U);
 }
+
+size_t MusicLog_FormatArpeggio(char *buffer, size_t size, const Sequencer_ArpeggioInfo *info)
+{
+  char name[5];
+  int n;
+
+  n = snprintf(buffer, size, "[%3lu.%03lu] step %2u | arp",
+               (unsigned long)(info->time / 1000U), (unsigned long)(info->time % 1000U), (unsigned)info->step);
+  for (uint8_t i = 0U; (i < info->note_count) && (i < PART_MAX_NOTES) && (n > 0) && ((size_t)n < size); i++)
+  {
+    n += snprintf(buffer + n, size - (size_t)n, " %s", MusicLog_NoteName(info->notes[i], name));
+  }
+  if ((n > 0) && ((size_t)n < size))
+  {
+    n += snprintf(buffer + n, size - (size_t)n, " every %u st v%u", (unsigned)info->steps, (unsigned)info->velocity);
+  }
+  if (n < 0)
+  {
+    return 0U;
+  }
+  return ((size_t)n < size) ? (size_t)n : (size - 1U);
+}

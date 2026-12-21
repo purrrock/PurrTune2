@@ -232,7 +232,7 @@ void OnNoteOff(void *ctx, uint8_t note) {
 
 // melody_budget < 0 - бюджеты по умолчанию
 void Play(Run &r, uint32_t seed, uint32_t bars, int melody_budget, uint32_t jitter = 0) {
-    const Sequencer_Sink sink{OnBar, OnEvent, OnNoteOn, OnNoteOff, &r, nullptr, nullptr, nullptr, nullptr};
+    const Sequencer_Sink sink{OnBar, OnEvent, OnNoteOn, OnNoteOff, &r, nullptr, nullptr, nullptr, nullptr, nullptr};
     Sequencer_Init(seed, &sink);
     if (melody_budget >= 0) {
         REQUIRE(VoiceMgr_SetBudget(VOICE_PART_MELODY, (uint8_t)melody_budget) == 1);

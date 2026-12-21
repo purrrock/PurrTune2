@@ -196,7 +196,7 @@ void ROff(void *, uint8_t part, uint8_t n) {
 Rec Play(bool bass, uint32_t seconds, int bass_budget = -1, uint32_t stride = 1) {
     Rec r;
     g_rec = &r;
-    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff, RBass};
+    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff, RBass, nullptr};
     Sequencer_Init(kSeed, &sink);
     Sequencer_SetHarmony(1);
     Sequencer_SetBass(bass ? 1 : 0);

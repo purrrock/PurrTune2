@@ -18,6 +18,7 @@
 
 _Static_assert((unsigned)SEQ_PART_MELODY == (unsigned)VOICE_PART_MELODY, "part numbers of the sink and of the voice manager");
 _Static_assert((unsigned)SEQ_PART_HARMONY == (unsigned)VOICE_PART_HARMONY, "part numbers of the sink and of the voice manager");
+_Static_assert((unsigned)SEQ_PART_ARPEGGIO == (unsigned)VOICE_PART_ARPEGGIO, "part numbers of the sink and of the voice manager");
 _Static_assert((unsigned)SEQ_PART_BASS == (unsigned)VOICE_PART_BASS, "part numbers of the sink and of the voice manager");
 
 static Sequencer_Sink sink;
@@ -41,10 +42,12 @@ static uint8_t in_pause;
 static Sequencer_BarSource bar_source;   /* NULL: the composer */
 static uint8_t harmony_enabled;          /* for the bars of the composer itself */
 static uint8_t bass_enabled;
+static uint8_t arpeggio_density;
 static uint32_t underruns;
 
-/* The parts that play under the melody (harmony, bass) start their notes on the step grid of the melody */
-static uint8_t bar_step;                 /* steps of the current bar that the events before this one took */
+/* The other parts (harmony, bass, arpeggio) have their own events on the 1/16 grid of the bar */
+static uint8_t bar_step;                 /* position of the current step in the bar */
+static uint32_t part_step_ms;            /* length of a step of the current melody event */
 
 typedef struct
 {
@@ -59,12 +62,14 @@ typedef struct
 
 #define PART_HARMONY  0U
 #define PART_BASS     1U
-#define PART_COUNT    2U
+#define PART_ARPEGGIO 2U
+#define PART_COUNT    3U
 
 static PartState parts[PART_COUNT] =
 {
   [PART_HARMONY] = { .sink_part = SEQ_PART_HARMONY },
-  [PART_BASS] = { .sink_part = SEQ_PART_BASS }
+  [PART_BASS] = { .sink_part = SEQ_PART_BASS },
+  [PART_ARPEGGIO] = { .sink_part = SEQ_PART_ARPEGGIO }
 };
 
 /* One bar of silence for an empty source: a rest of 16 steps at the nominal tempo */
@@ -79,6 +84,7 @@ static uint8_t SilentBar(Music_Bar *out)
   out->count = 1U;
   out->harmony_count = 0U;
   out->bass_count = 0U;
+  out->arpeggio_count = 0U;
   out->info.kind = COMPOSER_BAR_PAUSE;
   out->info.composition = 0U;
   out->info.part = COMPOSER_NONE;
@@ -97,6 +103,8 @@ static uint8_t NextBar(Music_Bar *out)
     Composer_GetBarInfo(&out->info);
     out->harmony_count = (harmony_enabled != 0U) ? Harmony_PlanBar(&out->info, out->harmony) : 0U;
     out->bass_count = (bass_enabled != 0U) ? Bass_PlanBar(&out->info, out->bass) : 0U;
+    out->arpeggio_count = Arpeggio_PlanBar(&out->info, arpeggio_density, out->arpeggio);
+    out->arpeggio_count = Arpeggio_AvoidMelody(out->arpeggio, out->arpeggio_count, out->events, out->count);
     return out->count;
   }
   if (bar_source(out) == 0U)
@@ -176,7 +184,40 @@ static void ReleasePart(PartState *part)
   part->sounding = 0U;
 }
 
-/* Start the events of a part that are due at this step of the melody (the position of the event in the bar) */
+/* One description of the whole arpeggio of the bar: its different tones in ascending order and the note spacing */
+static void DescribeArpeggio(Sequencer_HarmonyInfo *info, const Part_Event *list, uint8_t count)
+{
+  uint8_t n = 0U;
+
+  for (uint8_t note = ARPEGGIO_NOTE_LOW; (note <= ARPEGGIO_NOTE_HIGH) && (n < PART_MAX_NOTES); note++)
+  {
+    for (uint8_t i = 0U; i < count; i++)
+    {
+      if (list[i].notes[0] == note)
+      {
+        info->notes[n++] = note;
+        break;
+      }
+    }
+  }
+  info->note_count = n;
+  info->steps = list[0].steps;
+  for (uint8_t i = 1U; i < count; i++)
+  {
+    uint8_t gap = (uint8_t)(list[i].at_step - list[i - 1U].at_step);
+
+    if ((i == 1U) || (gap < info->steps))
+    {
+      info->steps = gap;   /* the smallest gap: notes may be missing under a rolled chord of the melody */
+    }
+  }
+  while (n < PART_MAX_NOTES)
+  {
+    info->notes[n++] = 0U;
+  }
+}
+
+/* Start the events of a part that are due at this step of the bar */
 static void StartPart(PartState *part, const Part_Event *list, uint8_t count, uint32_t time, uint8_t step, uint32_t step_ms)
 {
   while ((part->next < count) && (list[part->next].at_step <= bar_step))
@@ -185,6 +226,11 @@ static void StartPart(PartState *part, const Part_Event *list, uint8_t count, ui
     uint32_t length = e->steps * step_ms;
     void (*start)(void *, const Sequencer_HarmonyInfo *) =
       (part->sink_part == SEQ_PART_BASS) ? sink.bass_start : sink.harmony_start;
+
+    if (part->sink_part == SEQ_PART_ARPEGGIO)
+    {
+      start = (part->next == 1U) ? sink.arpeggio_start : NULL;  /* once per bar */
+    }
 
     ReleasePart(part);  /* the previous event ends where the next begins */
     part->note_count = e->note_count;
@@ -205,6 +251,10 @@ static void StartPart(PartState *part, const Part_Event *list, uint8_t count, ui
       for (uint8_t i = 0U; i < PART_MAX_NOTES; i++)
       {
         info.notes[i] = e->notes[i];
+      }
+      if (part->sink_part == SEQ_PART_ARPEGGIO)
+      {
+        DescribeArpeggio(&info, list, count);
       }
       start(sink.ctx, &info);
     }
@@ -239,6 +289,8 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
   bar_source = NULL;
   harmony_enabled = 0U;
   bass_enabled = 0U;
+  arpeggio_density = ARPEGGIO_DENSITY_OFF;
+  part_step_ms = 0U;
   for (uint8_t i = 0U; i < PART_COUNT; i++)
   {
     parts[i].sounding = 0U;
@@ -247,6 +299,7 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
   bar_step = 0U;
   bar.harmony_count = 0U;
   bar.bass_count = 0U;
+  bar.arpeggio_count = 0U;
   Harmony_Init();
   Bass_Init();
   underruns = 0U;
@@ -255,6 +308,11 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
 void Sequencer_SetBass(uint8_t enabled)
 {
   bass_enabled = (enabled != 0U) ? 1U : 0U;
+}
+
+void Sequencer_SetArpeggio(uint8_t density)
+{
+  arpeggio_density = density;
 }
 
 void Sequencer_SetHarmony(uint8_t enabled)
@@ -292,8 +350,8 @@ uint8_t Sequencer_IsPause(void)
   return in_pause;
 }
 
-/* Called at the beginning of every 1/16 step */
-static void StepEvent(uint32_t time, uint8_t step)
+/* The next melody event, if the current one is over */
+static void StepMelody(uint32_t time, uint8_t step)
 {
   if (steps_left > 0U)
   {
@@ -379,11 +437,23 @@ static void StepEvent(uint32_t time, uint8_t step)
     StartNote(0U);
     notes_started = 1U;
   }
+  part_step_ms = step_ms;
+}
 
-  /* The chords and the bass notes start on the step of the melody event that begins at the same position of the bar */
-  StartPart(&parts[PART_HARMONY], bar.harmony, bar.harmony_count, time, step, step_ms);
-  StartPart(&parts[PART_BASS], bar.bass, bar.bass_count, time, step, step_ms);
-  bar_step = (uint8_t)(bar_step + event->steps);
+/* Called at the beginning of every 1/16 step */
+static void StepEvent(uint32_t time, uint8_t step)
+{
+  StepMelody(time, step);
+  if (event_count == 0U)
+  {
+    return;
+  }
+
+  /* The other parts may start on any step, also in the middle of a long melody note */
+  StartPart(&parts[PART_HARMONY], bar.harmony, bar.harmony_count, time, step, part_step_ms);
+  StartPart(&parts[PART_BASS], bar.bass, bar.bass_count, time, step, part_step_ms);
+  StartPart(&parts[PART_ARPEGGIO], bar.arpeggio, bar.arpeggio_count, time, step, part_step_ms);
+  bar_step++;
 }
 
 void Sequencer_Update(uint32_t now)

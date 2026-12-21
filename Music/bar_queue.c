@@ -31,7 +31,8 @@ uint8_t BarQueue_Push(const Music_Bar *bar)
   unsigned t = atomic_load_explicit(&tail, memory_order_acquire);
 
   if (((h - t) >= BAR_QUEUE_SLOTS) || (bar->count == 0U) || (bar->count > COMPOSER_MAX_EVENTS) ||
-      (bar->harmony_count > HARMONY_MAX_EVENTS) || (bar->bass_count > BASS_MAX_EVENTS))
+      (bar->harmony_count > HARMONY_MAX_EVENTS) || (bar->bass_count > BASS_MAX_EVENTS) ||
+      (bar->arpeggio_count > ARPEGGIO_MAX_EVENTS))
   {
     return 0U;
   }

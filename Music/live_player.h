@@ -35,6 +35,11 @@ extern "C" {
 #define LIVE_PLAYER_BASS  1
 #endif
 
+/* The arpeggio part (high chord tones): density 0 off, 1 sparse, 2 normal (default) */
+#ifndef LIVE_PLAYER_ARPEGGIO
+#define LIVE_PLAYER_ARPEGGIO  2
+#endif
+
 typedef struct
 {
   void (*note_on)(uint8_t note, uint8_t velocity);
@@ -62,6 +67,9 @@ void LivePlayer_SetHarmony(uint8_t enabled);
 
 /* Bass on or off for the bars composed from now on (the bars already in the queue keep theirs). Main loop. */
 void LivePlayer_SetBass(uint8_t enabled);
+
+/* Arpeggio density (ARPEGGIO_DENSITY_*) for the bars composed from now on. Main loop. */
+void LivePlayer_SetArpeggio(uint8_t density);
 
 /* Start the music clock: the first bar starts with the first rendered block */
 void LivePlayer_Start(void);

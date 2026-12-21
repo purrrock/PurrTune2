@@ -62,11 +62,14 @@ typedef struct
 
 /* The bass note is described the same way: note_count is 1 */
 typedef Sequencer_HarmonyInfo Sequencer_BassInfo;
+/* The arpeggio too, see arpeggio_start below */
+typedef Sequencer_HarmonyInfo Sequencer_ArpeggioInfo;
 
 /* The part that plays a note: the same numbers as Voice_Part of the voice manager */
 #define SEQ_PART_BASS     0U
 #define SEQ_PART_MELODY   1U
 #define SEQ_PART_HARMONY  2U
+#define SEQ_PART_ARPEGGIO 3U
 
 /* Any callback may be NULL */
 typedef struct
@@ -86,6 +89,9 @@ typedef struct
   void (*note_off_part)(void *ctx, uint8_t part, uint8_t note);
   /* A bass note starts; called before its note_on call */
   void (*bass_start)(void *ctx, const Sequencer_BassInfo *info);
+  /* The arpeggio of a bar starts: called once per bar, before its first note_on. notes[] are the different tones
+   * of the figure, steps is the spacing of the notes (one line in the log instead of up to eight). */
+  void (*arpeggio_start)(void *ctx, const Sequencer_ArpeggioInfo *info);
 } Sequencer_Sink;
 
 /* Where the bars come from. Fills `bar` (the melody events, the info of the bar and its chords) and returns 1, or 0
@@ -107,6 +113,9 @@ void Sequencer_SetHarmony(uint8_t enabled);
 
 /* The bass part, the same way as the harmony: for the bars of the composer itself, off by default. */
 void Sequencer_SetBass(uint8_t enabled);
+
+/* The arpeggio part (ARPEGGIO_DENSITY_*), the same way: for the bars of the composer itself, off by default. */
+void Sequencer_SetArpeggio(uint8_t density);
 
 /* Bars of silence played because the source had no bar ready */
 uint32_t Sequencer_GetUnderruns(void);
