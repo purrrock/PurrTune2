@@ -12,6 +12,12 @@
 #define EPIANO_NUM_VOICES       8       /* полифония */
 #endif
 
+/* PurrTune2: сколько Note On движок берёт в работу за один вызов FillStereoBuffer. Остальные ждут в FIFO
+ * следующего блока (порядок событий сохраняется). 0: без ограничения (поведение PurrMidi). */
+#ifndef EPIANO_MAX_NOTE_ON_PER_BLOCK
+#define EPIANO_MAX_NOTE_ON_PER_BLOCK 0
+#endif
+
 #ifndef EPIANO_PITCH_BEND_RANGE
 #define EPIANO_PITCH_BEND_RANGE 2.0f    /* диапазон колеса высоты тона, полутонов в каждую сторону */
 #endif
@@ -317,7 +323,19 @@ void process_events()
     g_input.ServiceRecovery([]() { all_notes_off(true); });
 
     Event ev;
+#if EPIANO_MAX_NOTE_ON_PER_BLOCK > 0
+    int note_ons = 0;
+    while (g_input.Peek(ev)) {
+        if (ev.type == EV_NOTE_ON && note_ons >= EPIANO_MAX_NOTE_ON_PER_BLOCK) {
+            break;                      /* остальное в следующем блоке */
+        }
+        if (ev.type == EV_NOTE_ON) {
+            note_ons++;
+        }
+        g_input.Pop(ev);
+#else
     while (g_input.Pop(ev)) {
+#endif
         switch (ev.type) {
             case EV_NOTE_ON:  start_voice(ev.a, ev.b); break;
             case EV_NOTE_OFF: release_note(ev.a);      break;

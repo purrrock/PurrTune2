@@ -84,11 +84,17 @@ target_compile_definitions(purrtune_test_violin PUBLIC SYNTH_VIOLIN_ENABLE=1)
 target_link_libraries(purrtune_test_violin PUBLIC purrtune_epiano)
 
 # Ударные (шаг G): адаптер со скрипкой и ударными, тестовый ритм, запись в WAV
+# с собственным E-Piano на 4 голоса и 2 новые ноты за блок, как в прошивке с источником 5
 add_library(purrtune_test_drums STATIC ${ROOT}/Synth/Drums/drum_synth.c ${ROOT}/Synth/Violin/violin_synth.cpp
+            ${ROOT}/Synth/PurrMidi/epiano_synth.cpp
             ${ROOT}/Synth/synth_adapter.cpp ${ROOT}/Music/test_drums.c ${ROOT}/Music/script_player.c)
 target_include_directories(purrtune_test_drums PUBLIC ${ROOT}/Synth ${ROOT}/Synth/Violin ${ROOT}/Synth/Drums ${ROOT}/Music)
-target_compile_definitions(purrtune_test_drums PUBLIC SYNTH_VIOLIN_ENABLE=1 SYNTH_DRUMS_ENABLE=1)
-target_link_libraries(purrtune_test_drums PUBLIC purrtune_epiano)
+target_include_directories(purrtune_test_drums PUBLIC ${ROOT}/Synth/PurrMidi)
+target_compile_definitions(purrtune_test_drums PUBLIC SYNTH_VIOLIN_ENABLE=1 SYNTH_DRUMS_ENABLE=1
+                           EPIANO_NUM_VOICES=4 EPIANO_MAX_NOTE_ON_PER_BLOCK=2)
+if(NOT MSVC)
+    target_compile_options(purrtune_test_drums PRIVATE -O2 -fno-math-errno)
+endif()
 add_executable(purrtune_drums_wav drums_wav.cpp)
 target_link_libraries(purrtune_drums_wav PRIVATE purrtune_test_drums)
 

@@ -13,13 +13,17 @@
 
 | Исходный файл                       | Здесь                                  |
 | ----------------------------------- | -------------------------------------- |
-| `Engine/synth/epiano_synth.cpp/.h`  | `Synth/PurrMidi/`                      |
+| `Engine/synth/epiano_synth.cpp/.h`  | `Synth/PurrMidi/` (см. G3: одно добавление, по умолчанию выключено) |
 | `Engine/synth/synth_common.h`       | `Synth/PurrMidi/`                      |
 | `Engine/synth/reverb.h`             | `Synth/PurrMidi/`                      |
 | `Engine/audio/audio_halves.c/.h`    | `Audio/`                               |
 | `tests/check.h`, `test_audio_halves.cpp`, `test_epiano_host.cpp` | `Host/tests/` |
 
 Проверка: все перечисленные файлы побайтно совпадают с исходниками на указанных коммитах; `test_audio_halves` и `test_epiano_host` собираются и проходят на ПК.
+
+## E-Piano: ограничение новых нот за блок (G3)
+
+В `epiano_synth.cpp` добавлен один параметр `EPIANO_MAX_NOTE_ON_PER_BLOCK` (по умолчанию 0: без ограничения, поведение PurrMidi не меняется). При значении N `process_events` берёт в работу не больше N событий Note On за вызов `FillStereoBuffer`; остальные ждут в FIFO следующего блока, порядок событий сохраняется (используется `Peek`). Прошивка с источником 5 собирается с `EPIANO_NUM_VOICES=4` и `EPIANO_MAX_NOTE_ON_PER_BLOCK=2` (CMake `PURRTUNE_ENSEMBLE_VOICES`, `PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK`); остальные источники остаются на 8 голосах.
 
 ## Скрипка (изменённая копия PurrMidi)
 

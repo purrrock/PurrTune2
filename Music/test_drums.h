@@ -4,6 +4,9 @@
   * @brief   Listening and measurement pattern: drums, E-Piano chords and bass,
   *          violin melody
   *
+  *          The E-Piano plays with 4 voices (chords and bass) and takes at most 2 new notes per block
+  *          while the violin and the drums play (CMake PURRTUNE_ENSEMBLE_*).
+  *
   *          Sections of 4 bars at 100 BPM (the load class in the UART log):
   *            1 single hits: kick, snare, closed hat, open hat (4 of each)
   *            2 drums alone              4 drums, chords, bass and violin

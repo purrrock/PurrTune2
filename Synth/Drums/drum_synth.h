@@ -26,6 +26,8 @@ extern "C" {
 
 void DrumSynth_Init(void);
 void DrumSynth_NoteOn(uint8_t note, uint8_t velocity);
+/* 1 while any instrument still sounds (a silent kit costs nothing in DrumSynth_Mix) */
+uint32_t DrumSynth_IsActive(void);
 /* Add the drums to interleaved stereo with saturation; level 1.0 is nominal */
 void DrumSynth_Mix(int16_t *stereo, uint32_t frames, float level);
 

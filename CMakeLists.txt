@@ -86,6 +86,13 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
 set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test")
 
+# E-Piano voices and new notes per block (the 4-voice ensemble limit): only the drums test source (5) uses
+# them, all the other sources keep the 8 voices of PurrMidi. 0 notes per block means no limit.
+set(PURRTUNE_ENSEMBLE_VOICES 4 CACHE STRING "E-Piano voices while the violin and the drums play (source 5)")
+set(PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK 2 CACHE STRING "New E-Piano notes per block of 128 frames (source 5), 0: no limit")
+set(PURRTUNE_EPIANO_VOICES 8)
+set(PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK 0)
+
 # The violin and the drums are built into the adapter only for their test sources: the normal builds are
 # E-Piano only
 set(PURRTUNE_VIOLIN 0)
@@ -96,6 +103,8 @@ if(PURRTUNE_AUDIO_SOURCE EQUAL 4)
 elseif(PURRTUNE_AUDIO_SOURCE EQUAL 5)
     set(PURRTUNE_VIOLIN 1)
     set(PURRTUNE_DRUMS 1)
+    set(PURRTUNE_EPIANO_VOICES ${PURRTUNE_ENSEMBLE_VOICES})
+    set(PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK ${PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK})
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_drums.c Synth/Violin/violin_synth.cpp Synth/Drums/drum_synth.c)
 endif()
 
@@ -121,6 +130,8 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
     SYNTH_VIOLIN_ENABLE=${PURRTUNE_VIOLIN}
     SYNTH_DRUMS_ENABLE=${PURRTUNE_DRUMS}
+    EPIANO_NUM_VOICES=${PURRTUNE_EPIANO_VOICES}
+    EPIANO_MAX_NOTE_ON_PER_BLOCK=${PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK}
     SYNTH_REVERB_ENABLE=${PURRTUNE_REVERB}
     SYNTH_REVERB_DEFAULT_LEVEL=${PURRTUNE_REVERB_LEVEL}U
     LIVE_PLAYER_HARMONY=${PURRTUNE_HARMONY}
