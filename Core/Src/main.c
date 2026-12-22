@@ -36,6 +36,7 @@
 #include "test_tone.h"
 #include "test_violin.h"
 #include "test_drums.h"
+#include "test_solo.h"
 #include "composer.h"
 #include "live_player.h"
 #include "music_console.h"
@@ -50,7 +51,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#if AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN || AUDIO_SOURCE == AUDIO_SOURCE_DRUMS
+#if AUDIO_SOURCE == AUDIO_SOURCE_VIOLIN || AUDIO_SOURCE == AUDIO_SOURCE_DRUMS || AUDIO_SOURCE == AUDIO_SOURCE_SOLO
 #define LOAD_CLASS_NAME  "section"
 #else
 #define LOAD_CLASS_NAME  "voices"
@@ -86,7 +87,7 @@ static uint32_t AudioCycles(void)
 
 /* Render callbacks of the audio engine. They run in PendSV, next to Synth_Render: the notes and the render
  * are in the same context. After the render they tell the engine how many voices sound (load class). */
-#if AUDIO_SOURCE != AUDIO_SOURCE_TONE && AUDIO_SOURCE != AUDIO_SOURCE_VIOLIN && AUDIO_SOURCE != AUDIO_SOURCE_DRUMS
+#if AUDIO_SOURCE != AUDIO_SOURCE_TONE && AUDIO_SOURCE != AUDIO_SOURCE_VIOLIN && AUDIO_SOURCE != AUDIO_SOURCE_DRUMS && AUDIO_SOURCE != AUDIO_SOURCE_SOLO
 static void SynthRender(int16_t *stereo, uint32_t frames)
 {
   Synth_Render(stereo, frames);
@@ -133,6 +134,15 @@ static void DrumsRender(int16_t *stereo, uint32_t frames)
   TestDrums_Update(frames);
   Synth_Render(stereo, frames);
   Audio_SetLoadClass(TestDrums_GetSection());  /* the load is measured by section */
+}
+#endif
+
+#if AUDIO_SOURCE == AUDIO_SOURCE_SOLO
+static void SoloRender(int16_t *stereo, uint32_t frames)
+{
+  TestSolo_Update(frames);
+  Synth_Render(stereo, frames);
+  Audio_SetLoadClass(TestSolo_GetSection());  /* the load is measured by section */
 }
 #endif
 
@@ -199,6 +209,12 @@ int main(void)
     Synth_Init();
     TestDrums_Init(&drums_sink);
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, DrumsRender};
+#elif AUDIO_SOURCE == AUDIO_SOURCE_SOLO
+    const TestSolo_Sink solo_sink = {Synth_NoteOn, Synth_NoteOff, Synth_ViolinNoteOn, Synth_ViolinNoteOff,
+                                     Synth_DrumNoteOn, Synth_AllNotesOff};
+    Synth_Init();
+    TestSolo_Init(COMPOSER_SEED, &solo_sink);
+    const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, SoloRender};
 #elif AUDIO_SOURCE == AUDIO_SOURCE_STRESS
     const TestStress_Sink stress_sink = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
     Synth_Init();
@@ -242,6 +258,17 @@ int main(void)
 #if AUDIO_SOURCE == AUDIO_SOURCE_COMPOSER
     LivePlayer_Produce();                                /* compose bars ahead */
     (void)LivePlayer_DrainLog(MusicConsole_GetSink());   /* print what was played (blocks on the UART) */
+#endif
+
+#if AUDIO_SOURCE == AUDIO_SOURCE_SOLO
+    {
+      static uint32_t shown;  /* the section named in the log last */
+      const uint32_t section = TestSolo_GetSection();
+      if (section != shown) {
+        shown = section;
+        Diag_Printf("> solo %lu: %s\r\n", (unsigned long)section, TestSolo_GetName(section));
+      }
+    }
 #endif
 
     if ((now_ms - last_blink_ms) >= 500u) {
@@ -324,6 +351,10 @@ int main(void)
 #if AUDIO_SOURCE == AUDIO_SOURCE_DRUMS
       Diag_Printf("@ drums: loops=%lu overflow=%lu\r\n", (unsigned long)TestDrums_GetLoops(),
                   (unsigned long)TestDrums_GetOverflow());
+#endif
+#if AUDIO_SOURCE == AUDIO_SOURCE_SOLO
+      Diag_Printf("@ solo: loops=%lu overflow=%lu\r\n", (unsigned long)TestSolo_GetLoops(),
+                  (unsigned long)TestSolo_GetOverflow());
 #endif
 #if AUDIO_SOURCE == AUDIO_SOURCE_STRESS
       Diag_Printf("@ stress: loops=%lu\r\n", (unsigned long)TestStress_GetLoops());

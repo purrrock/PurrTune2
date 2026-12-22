@@ -85,7 +85,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # What the firmware plays: 0 test tone, 1 test melody on the E-Piano (default), 2 composer log
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
-set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test")
+set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test, 6 solo parts")
 
 # E-Piano voices and new notes per block (the 4-voice ensemble limit): only the drums test source (5) uses
 # them, all the other sources keep the 8 voices of PurrMidi. 0 notes per block means no limit.
@@ -107,6 +107,10 @@ elseif(PURRTUNE_AUDIO_SOURCE EQUAL 5)
     set(PURRTUNE_EPIANO_VOICES ${PURRTUNE_ENSEMBLE_VOICES})
     set(PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK ${PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK})
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_drums.c Synth/Violin/violin_synth.cpp Synth/Drums/drum_synth.c)
+elseif(PURRTUNE_AUDIO_SOURCE EQUAL 6)
+    set(PURRTUNE_VIOLIN 1)
+    set(PURRTUNE_DRUMS 1)
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_solo.c Synth/Violin/violin_synth.cpp Synth/Drums/drum_synth.c)
 endif()
 
 # Reverb from PurrMidi (step B5): 0 off (the decision: it takes a third of the time budget, 87k cycles of
