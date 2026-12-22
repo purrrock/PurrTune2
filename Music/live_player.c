@@ -6,6 +6,7 @@
   */
 #include <stddef.h>
 #include "live_player.h"
+#include "balance.h"
 #include "arpeggio.h"
 #include "bar_queue.h"
 #include "composer.h"
@@ -117,6 +118,7 @@ void LivePlayer_Produce(void)
     bar.bass_count = (bass_enabled != 0U) ? Bass_PlanBar(&bar.info, bar.bass) : 0U;
     bar.arpeggio_count = Arpeggio_PlanBar(&bar.info, arpeggio_density, bar.arpeggio);
     bar.arpeggio_count = Arpeggio_AvoidMelody(bar.arpeggio, bar.arpeggio_count, bar.events, bar.count);
+    Balance_Apply(&bar);
     if (BarQueue_Push(&bar) == 0U)
     {
       break;  /* cannot happen: the queue has a free place and the producer is alone */

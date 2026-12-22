@@ -11,6 +11,7 @@
   */
 #include <stddef.h>
 #include "sequencer.h"
+#include "balance.h"
 #include "rhythm.h"
 #include "voice_manager.h"
 
@@ -105,6 +106,7 @@ static uint8_t NextBar(Music_Bar *out)
     out->bass_count = (bass_enabled != 0U) ? Bass_PlanBar(&out->info, out->bass) : 0U;
     out->arpeggio_count = Arpeggio_PlanBar(&out->info, arpeggio_density, out->arpeggio);
     out->arpeggio_count = Arpeggio_AvoidMelody(out->arpeggio, out->arpeggio_count, out->events, out->count);
+    Balance_Apply(out);
     return out->count;
   }
   if (bar_source(out) == 0U)

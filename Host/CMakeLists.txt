@@ -29,6 +29,7 @@ add_library(purrtune_music STATIC
     ${ROOT}/Composer/harmony.c
     ${ROOT}/Composer/bass.c
     ${ROOT}/Composer/arpeggio.c
+    ${ROOT}/Composer/balance.c
     ${ROOT}/Music/rhythm.c
     ${ROOT}/Music/sequencer.c
     ${ROOT}/Music/voice_manager.c
@@ -114,6 +115,7 @@ purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_harmony purrtune_music)
 purrtune_test(test_bass purrtune_music)
 purrtune_test(test_arpeggio purrtune_music purrtune_synth)
+purrtune_test(test_balance purrtune_music)
 purrtune_test(test_live_player purrtune_music purrtune_synth Threads::Threads)
 purrtune_test(test_test_tone purrtune_test_tone)
 purrtune_test(test_audio purrtune_audio)
