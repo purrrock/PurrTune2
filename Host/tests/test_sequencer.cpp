@@ -164,7 +164,8 @@ void test_clock_wrap() {
     }
 }
 
-// Громкость: сильная доля и акцент - громко, слабая - тихо, FORTE - всегда громко, PIANO - только акцент.
+// Громкость: сильная доля и акцент - громко, слабая - тихо, FORTE - всегда громко, PIANO - только акцент;
+// громкое арпеджио (три ноты друг на друге) берётся тише.
 void test_velocity_rules() {
     for (uint32_t seed : kSeeds) {
         Recorder r;
@@ -174,7 +175,8 @@ void test_velocity_rules() {
             bool loud = Rhythm_IsStrongBeat(e.step) || accent;
             if (e.event.flags & MUSIC_FORTE) loud = true;
             else if (e.event.flags & MUSIC_PIANO) loud = accent;
-            CHECK(e.velocity == (loud ? SEQ_VELOCITY_LOUD : SEQ_VELOCITY_SOFT));
+            const int loud_level = (e.event.flags & MUSIC_ARPEGGIO) ? SEQ_ARPEGGIO_LOUD_VELOCITY : SEQ_VELOCITY_LOUD;
+            CHECK(e.velocity == (loud ? loud_level : SEQ_VELOCITY_SOFT));
         }
     }
 }

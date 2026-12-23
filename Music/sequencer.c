@@ -418,6 +418,10 @@ static void StepMelody(uint32_t time, uint8_t step)
     {
       notes[note_count++] = event->arpeggio[0];
       notes[note_count++] = event->arpeggio[1];
+      if (loud)
+      {
+        velocity = SEQ_ARPEGGIO_LOUD_VELOCITY;
+      }
     }
   }
 

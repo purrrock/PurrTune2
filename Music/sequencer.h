@@ -30,6 +30,7 @@ extern "C" {
 
 #define SEQ_VELOCITY_SOFT             64U   /* weak beats */
 #define SEQ_VELOCITY_LOUD             100U  /* strong beats, accents, forte */
+#define SEQ_ARPEGGIO_LOUD_VELOCITY    80U   /* a loud arpeggio is three notes on top of each other */
 #define SEQ_ARPEGGIO_VELOCITY_DROP    12U   /* upper chord tones are softer */
 #define SEQ_NOTE_GAP_MS               20U   /* silence at the end of each note */
 #define SEQ_STACCATO_PERCENT          45U   /* sounding part of a staccato note */

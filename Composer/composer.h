@@ -7,6 +7,7 @@
 #ifndef __COMPOSER_H__
 #define __COMPOSER_H__
 
+#include "motif.h"
 #include "music_event.h"
 
 #ifdef __cplusplus
@@ -46,6 +47,13 @@ uint8_t Composer_NextBar(Music_Event *events);
 
 /* Description of the bar returned by the last Composer_NextBar() */
 void Composer_GetBarInfo(Composer_BarInfo *info);
+
+#define COMPOSER_THEME_A        0U
+#define COMPOSER_THEME_B        1U
+
+/* The remembered theme of the running composition: A is complete after its
+   first four bars, B after bar 12. Read it from the composer's context. */
+const Motif_Theme *Composer_GetTheme(uint8_t section);
 
 /* "Am", "F", "Dm", "E" or "-" */
 const char *Composer_ChordName(uint8_t chord);

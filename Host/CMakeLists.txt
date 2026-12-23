@@ -30,6 +30,7 @@ add_library(purrtune_music STATIC
     ${ROOT}/Composer/bass.c
     ${ROOT}/Composer/arpeggio.c
     ${ROOT}/Composer/balance.c
+    ${ROOT}/Composer/motif.c
     ${ROOT}/Music/rhythm.c
     ${ROOT}/Music/sequencer.c
     ${ROOT}/Music/voice_manager.c
@@ -110,6 +111,7 @@ function(purrtune_test name)
 endfunction()
 
 purrtune_test(test_composer purrtune_music)
+purrtune_test(test_motif purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
 purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_harmony purrtune_music)

@@ -51,6 +51,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Composer/bass.c
     Composer/arpeggio.c
     Composer/balance.c
+    Composer/motif.c
     Music/rhythm.c
     Music/sequencer.c
     Music/music_clock.c

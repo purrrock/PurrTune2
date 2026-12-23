@@ -10,6 +10,8 @@
   *          The tempo is chosen for each composition. The last notes slow
   *          down, then a short pause follows before the next composition.
   *          The parts differ in dynamics: A, then A softer, B louder, A.
+  *          The notes of the first A and of B are kept as themes (motif.h); a
+  *          returning A plays its theme from memory, apart from small changes.
   *          Pitches are indexes of the scale: 0 = A3, 7 = A4, 14 = A5.
   ******************************************************************************
   */
@@ -105,11 +107,12 @@ typedef struct
   uint8_t cell[2];
   uint8_t contour;
   uint8_t staccato;
-} Motif;
+} MotifPlan;   /* how a new motif is composed */
 
 static uint32_t rng;
-static Motif motif_a[2];
-static Motif motif_b[2];
+static MotifPlan motif_a[2];
+static MotifPlan motif_b[2];
+static Motif_Theme themes[2];    /* what A and B really played */
 static uint8_t variation[2];     /* replacement cells for repeats of A */
 static uint8_t prog_a;
 static uint8_t prog_b;
@@ -300,8 +303,10 @@ static int8_t PickQuestion(int32_t target, uint8_t chord, uint8_t strong)
 static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
                     uint8_t position, uint8_t chord, const int8_t *contour,
                     uint8_t *note_number, int8_t anchor, uint8_t staccato,
-                    uint8_t mode)
+                    uint8_t mode, Motif_Half *memory)
 {
+  Motif_Clear(memory);
+
   uint8_t last_sounding = 0U;
   for (uint8_t i = 0U; (i < 4U) && (cell[i] != 0); i++)
   {
@@ -316,6 +321,7 @@ static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
     if (cell[i] < 0)
     {
       AddEvent(events, count, -1, (uint8_t)(-cell[i]), 0U);
+      Motif_Add(memory, MOTIF_REST, (uint8_t)(-cell[i]), 0U);
       position += (uint8_t)(-cell[i]);
       continue;
     }
@@ -356,15 +362,78 @@ static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
     if ((cell[i] >= 8) && (Random(2U) == 0U))
     {
       MakeArpeggio(event, note, chord);
+      if ((event != NULL) && ((event->flags & MUSIC_ARPEGGIO) != 0U))
+      {
+        flags |= MUSIC_ARPEGGIO;
+      }
     }
+    Motif_Add(memory, note, (uint8_t)cell[i], flags);
     position += (uint8_t)cell[i];
     (*note_number)++;
   }
 }
 
-static Motif RandomMotif(uint32_t cell_count)
+/* Half a bar of a theme from memory. A remembered note that no longer fits
+   (the chord has changed, or it is too far from the previous note) is replaced
+   by the closest one that does; mode is the same as in AddCell(). */
+static void RecallCell(Music_Event *events, uint8_t *count, const Motif_Half *memory,
+                       uint8_t position, uint8_t chord, uint8_t *note_number,
+                       int8_t anchor, uint8_t mode)
 {
-  Motif motif;
+  uint8_t last_sounding = 0U;
+  for (uint8_t i = 0U; i < memory->count; i++)
+  {
+    if (memory->degree[i] != MOTIF_REST)
+    {
+      last_sounding = i;
+    }
+  }
+
+  for (uint8_t i = 0U; i < memory->count; i++)
+  {
+    uint8_t steps = memory->steps[i];
+    int8_t note = memory->degree[i];
+
+    if (note == MOTIF_REST)
+    {
+      AddEvent(events, count, -1, steps, 0U);
+      position += steps;
+      continue;
+    }
+
+    uint8_t strong = Rhythm_IsStrongBeat(position);
+
+    /* The landing must stay on an A, possibly in another octave */
+    if ((i == 0U) && ((mode & CELL_FORCE_ANCHOR) != 0U))
+    {
+      if (!Allowed(note, chord, strong, 1U))
+      {
+        note = anchor;
+      }
+    }
+    else if (!Allowed(note, chord, strong, 1U))
+    {
+      note = (((mode & CELL_QUESTION) != 0U) && (i == last_sounding))
+             ? PickQuestion(note, chord, strong)
+             : PickNote(note, chord, strong);
+    }
+
+    uint8_t flags = memory->flags[i];
+    Music_Event *event = AddEvent(events, count, note, steps,
+                                  (uint8_t)(flags & (uint8_t)~MUSIC_ARPEGGIO));
+
+    if ((flags & MUSIC_ARPEGGIO) != 0U)
+    {
+      MakeArpeggio(event, note, chord);
+    }
+    position += steps;
+    (*note_number)++;
+  }
+}
+
+static MotifPlan RandomMotif(uint32_t cell_count)
+{
+  MotifPlan motif;
 
   motif.cell[0] = (uint8_t)Random(cell_count);
   motif.cell[1] = (uint8_t)Random(cell_count);
@@ -405,6 +474,14 @@ void Composer_Init(uint32_t seed)
   no_leading_tone = 0U;
   last = ANCHOR_A;
   composition = 0U;
+  for (uint8_t s = 0U; s < 2U; s++)
+  {
+    for (uint8_t b = 0U; b < MOTIF_BARS; b++)
+    {
+      Motif_Clear(&themes[s].bar[b].half[0]);
+      Motif_Clear(&themes[s].bar[b].half[1]);
+    }
+  }
   SetBarInfo(COMPOSER_BAR_PAUSE, COMPOSER_NONE);
 }
 
@@ -418,6 +495,11 @@ const char *Composer_ChordName(uint8_t chord)
   static const char *const names[] = {"Am", "F", "Dm", "E"};
 
   return (chord < ARRAY_SIZE(names)) ? names[chord] : "-";
+}
+
+const Motif_Theme *Composer_GetTheme(uint8_t section)
+{
+  return &themes[(section == COMPOSER_THEME_B) ? 1U : 0U];
 }
 
 uint8_t Composer_NextBar(Music_Event *events)
@@ -513,7 +595,7 @@ uint8_t Composer_NextBar(Music_Event *events)
   else
   {
     /* Bars 1 and 3 use motif 0, bars 2 and 4 use motif 1 */
-    const Motif *motif = is_b ? &motif_b[bar % 2U] : &motif_a[bar % 2U];
+    const MotifPlan *motif = is_b ? &motif_b[bar % 2U] : &motif_a[bar % 2U];
     const int8_t (*cells)[4] = is_b ? cells_b : cells_a;
     const int8_t *first = cells[motif->cell[0]];
     const int8_t *second = cells[motif->cell[1]];
@@ -521,14 +603,23 @@ uint8_t Composer_NextBar(Music_Event *events)
     int8_t anchor = ((bar % 2U) == 0U) ? (is_b ? ANCHOR_B : ANCHOR_A) : -1;
     uint8_t note_number = 0U;
 
+    /* The first A and B are composed and remembered; a returning A comes
+       from memory, only the changed halves are composed anew */
+    Motif_Bar *theme = &themes[is_b].bar[bar];
+    Motif_Half scratch;     /* a variation does not overwrite the theme */
+    uint8_t recall = !is_b && (part != 0U);
+    uint8_t varied = 0U;
+
     /* Small changes when A comes back */
     if ((part == 1U) && (bar == 1U))
     {
       second = cells_a[variation[0]];
+      varied = 1U;
     }
     if (is_final && (bar == 2U))
     {
       second = cells_a[variation[1]];
+      varied = 1U;
     }
 
     if (bar == 3U)
@@ -537,8 +628,15 @@ uint8_t Composer_NextBar(Music_Event *events)
       second = (Random(2U) == 0U) ? cell_pickup : cell_half_end;
     }
 
-    AddCell(events, &count, first, 0U, chord, contour, &note_number, anchor,
-            motif->staccato, 0U);
+    if (recall)
+    {
+      RecallCell(events, &count, &theme->half[0], 0U, chord, &note_number, anchor, 0U);
+    }
+    else
+    {
+      AddCell(events, &count, first, 0U, chord, contour, &note_number, anchor,
+              motif->staccato, 0U, &theme->half[0]);
+    }
 
     /* Slide into part B and into the last return of A */
     if ((bar == 0U) && (part >= 2U) && (events[0].note != MUSIC_REST))
@@ -546,18 +644,27 @@ uint8_t Composer_NextBar(Music_Event *events)
       events[0].flags |= MUSIC_GLIDE;
     }
 
-    if ((bar == 3U) && !is_b)
+    uint8_t landing = (bar == 3U) && !is_b;
+    uint8_t second_chord = landing ? (uint8_t)CH_AM : chord;
+    int8_t second_anchor = landing ? NearestTonic() : -1;
+    /* The answer comes to rest on the nearest A (Am arpeggio); the question,
+       bar 2, ends on an unfinished note */
+    uint8_t mode = landing ? CELL_FORCE_ANCHOR : ((bar == 1U) ? CELL_QUESTION : 0U);
+
+    if (recall && !varied)
     {
-      /* The answer: the part comes to rest on the nearest A (Am arpeggio) */
-      second = landings[Random(ARRAY_SIZE(landings))];
-      AddCell(events, &count, second, 8U, CH_AM, contour, &note_number,
-              NearestTonic(), motif->staccato, CELL_FORCE_ANCHOR);
+      RecallCell(events, &count, &theme->half[1], 8U, second_chord, &note_number,
+                 second_anchor, mode);
     }
     else
     {
-      /* The question: bar 2 ends on an unfinished note */
-      AddCell(events, &count, second, 8U, chord, contour, &note_number, -1,
-              motif->staccato, (bar == 1U) ? CELL_QUESTION : 0U);
+      if (landing)
+      {
+        second = landings[Random(ARRAY_SIZE(landings))];
+      }
+      AddCell(events, &count, second, 8U, second_chord, contour, &note_number,
+              second_anchor, motif->staccato, mode,
+              recall ? &scratch : &theme->half[1]);
     }
   }
 
