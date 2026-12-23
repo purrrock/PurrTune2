@@ -19,10 +19,10 @@ static const uint8_t chord_tones[CHORD_COUNT][TONES] =
 };
 
 /* By the part of the composition: A (silent), A softer, B louder, A */
-static const uint8_t part_velocity[4] = { 0U, 30U, 36U, 32U };
+static const uint8_t part_velocity[4] = { 0U, 52U, 62U, 56U };
 static const uint8_t part_notes_sparse[4] = { 0U, 2U, 4U, 2U };
 
-#define ENDING_1_VELOCITY  30U
+#define ENDING_1_VELOCITY  52U
 #define OFFBEAT_DROP       4U
 
 typedef enum { SHAPE_UP = 0, SHAPE_DOWN, SHAPE_UP_DOWN, SHAPE_COUNT } Shape;

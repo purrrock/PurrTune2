@@ -18,7 +18,7 @@
   *              notes, root then fifth, or a note that leaves a breath at the
   *              end of the bar; the choice follows the position of the bar in
   *              the composition (the same bar gives the same rhythm);
-  *            - velocity 38..56, below the harmony in the soft parts.
+  *            - velocity 66..100: the ear hears the low register badly.
   *
   *          Pure C, no hardware.
   ******************************************************************************
@@ -37,7 +37,7 @@ extern "C" {
 #define BASS_MAX_EVENTS    2U    /* notes in a bar */
 #define BASS_NOTE_LOW      33U   /* A1 */
 #define BASS_NOTE_HIGH     44U   /* G#2: one semitone below the lowest note of the harmony */
-#define BASS_MAX_VELOCITY  56U
+#define BASS_MAX_VELOCITY  100U
 
 typedef Part_Event Bass_Event;   /* note_count is 1 */
 

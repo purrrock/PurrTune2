@@ -13,9 +13,9 @@ static const uint8_t root_pitch_class[CHORD_COUNT] = { 9U, 5U, 2U, 4U };
 static const uint8_t fifth_pitch_class[CHORD_COUNT] = { 4U, 0U, 9U, 11U };
 
 /* Velocity by the part of the composition: A, A softer, B louder, A */
-static const uint8_t part_velocity[4] = { 44U, 38U, 50U, 44U };
+static const uint8_t part_velocity[4] = { 80U, 70U, 90U, 80U };
 
-#define ENDING_1_VELOCITY  44U
+#define ENDING_1_VELOCITY  80U
 #define ENDING_2_VELOCITY  BASS_MAX_VELOCITY   /* the last note is forte, like the melody and the chord */
 #define SECOND_HIT_DROP    4U
 

@@ -21,10 +21,10 @@
 extern "C" {
 #endif
 
-/* Output level after Synth_Init, as MIDI CC 7 (0..127, linear: 60 is 0.47, -6.5 dB). Chosen so that the loud
+/* Output level after Synth_Init, as MIDI CC 7 (0..127, linear: 48 is 0.38, -8.4 dB). Chosen so that the loud
  * chord of the test melody (4 notes, velocity 100: 1.17 of the full scale before the limiter at full volume)
  * stays below the knee of the soft limiter (0.6) and is not distorted by it, see Plan.md, step B3. */
-#define SYNTH_DEFAULT_VOLUME  60U
+#define SYNTH_DEFAULT_VOLUME  48U
 
 /* Reverb (step B5), from PurrMidi (Synth/PurrMidi/reverb.h). Built in only with SYNTH_REVERB_ENABLE=1 (CMake option
  * PURRTUNE_REVERB): it takes 38 KB of RAM and a third of the time of a block (87k of 267k cycles, step B5), so it
@@ -45,7 +45,7 @@ extern "C" {
 #endif
 /* Level of the violin in the mix: about the loudness of the E-Piano melody at SYNTH_DEFAULT_VOLUME */
 #ifndef SYNTH_VIOLIN_LEVEL
-#define SYNTH_VIOLIN_LEVEL  0.45f
+#define SYNTH_VIOLIN_LEVEL  0.36f
 #endif
 
 /* Synthesized drums (Synth/Drums), mixed over everything else. Built in only with SYNTH_DRUMS_ENABLE=1
@@ -54,7 +54,7 @@ extern "C" {
 #define SYNTH_DRUMS_ENABLE  0
 #endif
 #ifndef SYNTH_DRUMS_LEVEL
-#define SYNTH_DRUMS_LEVEL  0.8f
+#define SYNTH_DRUMS_LEVEL  0.64f
 #endif
 
 typedef struct
@@ -84,7 +84,7 @@ void Synth_Init(void);
 void Synth_NoteOn(uint8_t note, uint8_t velocity);
 void Synth_NoteOff(uint8_t note);
 
-/* Output level, MIDI CC 7: 0..127 (127 is full level, which is 2.1 times louder than the default) */
+/* Output level, MIDI CC 7: 0..127 (127 is full level, which is 2.6 times louder than the default) */
 void Synth_SetVolume(uint8_t value);
 
 /* The violin: one voice, a new note over a sounding one is legato. Same context as Synth_NoteOn. */

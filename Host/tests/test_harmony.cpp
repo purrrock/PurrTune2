@@ -92,7 +92,7 @@ void test_rhythm_and_velocity() {
                     CHECK(ev[k].steps >= 4 && ev[k].at_step + ev[k].steps <= 16);
                     end = (uint32_t)ev[k].at_step + ev[k].steps;
                     CHECK(ev[k].velocity >= 20 && ev[k].velocity <= HARMONY_MAX_VELOCITY);
-                    CHECK(ev[k].velocity < SEQ_VELOCITY_SOFT);           // тише мягкой мелодии
+                    CHECK(ev[k].velocity < SEQ_VELOCITY_LOUD);           // тише сильной доли мелодии
                 }
                 if (n == 1) CHECK(ev[0].at_step == 0 && ev[0].steps == 16);
                 if (n == 2) CHECK(ev[0].at_step == 0 && ev[1].at_step == 8 && ev[0].steps == 8 && ev[1].steps == 8 &&

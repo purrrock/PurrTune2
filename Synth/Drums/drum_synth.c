@@ -54,21 +54,21 @@ void DrumSynth_NoteOn(uint8_t note, uint8_t velocity)
   switch (note)
   {
     case DRUM_KICK:
-      kick_env = 0.34f * v;
+      kick_env = 0.60f * v;
       kick_phase = 0.0f;
       kick_sweep = 1.0f;
       break;
     case DRUM_SNARE:
-      snare_env = 0.13f * v;
-      snare_tone_env = 0.11f * v;
+      snare_env = 0.24f * v;
+      snare_tone_env = 0.18f * v;
       snare_phase = 0.0f;
       break;
     case DRUM_HAT_CLOSED:
-      hat_env = 0.035f * v;
+      hat_env = 0.090f * v;
       hat_decay = 0.99850f;   /* 14 ms */
       break;
     case DRUM_HAT_OPEN:
-      hat_env = 0.035f * v;
+      hat_env = 0.090f * v;
       hat_decay = 0.99974f;   /* 80 ms */
       break;
     default:

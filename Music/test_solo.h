@@ -22,7 +22,7 @@
 extern "C" {
 #endif
 
-#define TEST_SOLO_BARS      8U
+#define TEST_SOLO_BARS      16U
 #define TEST_SOLO_SECTIONS  6U
 #define TEST_SOLO_GAP_MS    2000U  /* silence after each section: the tails die out */
 

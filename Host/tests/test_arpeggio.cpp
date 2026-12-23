@@ -42,7 +42,7 @@ void test_plan() {
                         CHECK(ev[k].notes[0] >= ARPEGGIO_NOTE_LOW && ev[k].notes[0] <= ARPEGGIO_NOTE_HIGH);
                         const int pc = ev[k].notes[0] % 12;
                         CHECK(pc == pcs[chord][0] || pc == pcs[chord][1] || pc == pcs[chord][2]);
-                        CHECK(ev[k].velocity >= 26 && ev[k].velocity <= ARPEGGIO_MAX_VELOCITY);
+                        CHECK(ev[k].velocity >= 48 && ev[k].velocity <= ARPEGGIO_MAX_VELOCITY);
                         CHECK(ev[k].at_step >= end && ev[k].at_step + ev[k].steps <= 16);
                         end = (uint32_t)ev[k].at_step + ev[k].steps;
                     }

@@ -11,7 +11,7 @@
   *              silent while the melody plays one (Arpeggio_AvoidMelody): the
   *              arpeggio never takes a note that the melody wants;
   *            - one note at a time (the arpeggio budget of the voice manager);
-  *            - velocity 26..38: a quiet sparkle;
+  *            - velocity 48..62: a quiet sparkle;
   *            - density (ARPEGGIO_DENSITY_*) sets how many notes a bar gets:
   *                                part A  A soft   B    A
   *                SPARSE             -      2      4    2
@@ -40,7 +40,7 @@ extern "C" {
 #define ARPEGGIO_MAX_EVENTS      8U    /* notes in a bar: eighths at most */
 #define ARPEGGIO_NOTE_LOW        82U   /* A#5: one semitone above the highest main note of the melody */
 #define ARPEGGIO_NOTE_HIGH       93U   /* A6 */
-#define ARPEGGIO_MAX_VELOCITY    38U
+#define ARPEGGIO_MAX_VELOCITY    62U
 
 #define ARPEGGIO_DENSITY_OFF     0U
 #define ARPEGGIO_DENSITY_SPARSE  1U

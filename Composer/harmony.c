@@ -20,11 +20,11 @@ static const uint8_t chord_pitch_class[CHORD_COUNT][HARMONY_MAX_NOTES] =
 };
 
 /* Velocity of the chords by the part of the composition: A, A softer, B louder, A */
-static const uint8_t part_velocity[4] = { 40U, 34U, 46U, 40U };
+static const uint8_t part_velocity[4] = { 68U, 58U, 78U, 68U };
 
-#define ENDING_1_VELOCITY  40U
+#define ENDING_1_VELOCITY  68U
 #define ENDING_2_VELOCITY  HARMONY_MAX_VELOCITY   /* the last chord is forte, like the melody */
-#define SECOND_HIT_DROP    6U
+#define SECOND_HIT_DROP    8U
 
 static uint8_t previous[HARMONY_MAX_NOTES];
 static uint8_t previous_valid;

@@ -15,7 +15,7 @@
   *              entirely below the melody (the lowest melody note is A3 = 57),
   *              so the two never play the same note; among the possible voicings
   *              the one that moves the least from the previous chord is taken;
-  *            - velocity 34..50, always below the soft melody (64) and below
+  *            - velocity 50..86: low chords need a higher velocity than the melody to sound below
   *              the knee of the soft limiter of the E-Piano (see Plan.md, B3);
   *            - the rhythm is a whole-bar chord, or two half-bar chords in the
   *              part B and sometimes elsewhere, chosen from the position of the
@@ -39,7 +39,7 @@ extern "C" {
 #define HARMONY_MAX_NOTES     PART_MAX_NOTES   /* a triad */
 #define HARMONY_NOTE_LOW      45U   /* A2 */
 #define HARMONY_NOTE_HIGH     56U   /* G#3: one semitone below the lowest note of the melody */
-#define HARMONY_MAX_VELOCITY  50U
+#define HARMONY_MAX_VELOCITY  86U
 
 typedef Part_Event Harmony_Event;   /* note_count is 3 */
 
