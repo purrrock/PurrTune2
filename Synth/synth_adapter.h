@@ -87,7 +87,8 @@ void Synth_NoteOff(uint8_t note);
 /* Output level, MIDI CC 7: 0..127 (127 is full level, which is 2.6 times louder than the default) */
 void Synth_SetVolume(uint8_t value);
 
-/* The violin: one voice, a new note over a sounding one is legato. Same context as Synth_NoteOn. */
+/* The violin: one voice. A new note over a sounding one, or within VIOLIN_HOLD_MS (160 ms) of its note off, is
+ * legato; after a longer pause it is a new bow stroke. Same context as Synth_NoteOn. */
 void Synth_ViolinNoteOn(uint8_t note, uint8_t velocity);
 void Synth_ViolinNoteOff(uint8_t note);
 

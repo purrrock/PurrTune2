@@ -60,6 +60,33 @@ int main(int argc, char **argv)
     Render(1500);
     CHECK(!ViolinSynth_IsNoteActive((uint8_t)prev));
 
+    // Связная игра: после Note Off смычок ещё держится, потом снимается, хвост реверберации дозвучивает и смолкает
+    ViolinSynth_Init();
+    ViolinSynth_NoteOn(69, 90);
+    Render(100);
+    ViolinSynth_NoteOff(69);
+    Render(20);                                                  // 53 мс: смычок на струне
+    ViolinSynth_NoteOn(72, 90);
+    CHECK(std::fabs(CentsError(Render(225), 72)) < 25.0);
+    ViolinSynth_NoteOff(72);
+    Render(1500);
+    CHECK(!ViolinSynth_IsNoteActive(72));
+    Render(800);                                                 // хвост 1,8 с закончился
+    std::vector<int16_t> quiet(256, 1234);
+    ViolinSynth_Mix(quiet.data(), 128U, 1.0f);
+    for (int16_t s : quiet) CHECK(s == 1234);
+
+    // Note Off во время гашения звенящей струны не теряется (нота не залипает)
+    ViolinSynth_Init();
+    ViolinSynth_NoteOn(64, 90);
+    Render(100);
+    ViolinSynth_NoteOff(64);
+    Render(100);                                                 // смычок снят, струна ещё звенит
+    ViolinSynth_NoteOn(67, 90);
+    ViolinSynth_NoteOff(67);
+    Render(1500);
+    CHECK(!ViolinSynth_IsNoteActive(67));
+
     // Замерочная мелодия целиком
     const TestViolin_Sink sink = { Synth_NoteOn, Synth_NoteOff, Synth_ViolinNoteOn, Synth_ViolinNoteOff,
                                    Synth_AllNotesOff };

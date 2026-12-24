@@ -26,8 +26,27 @@
 #include "violin_synth.h"
 
 /* Копия Engine/synth/violin_synth.cpp из PurrMidi (a6c006c), переделанная для F411; изменения - в PORTING.md:
- * один голос с легато, моно-дека, без общей арены, подмешивание в буфер, меньше вычислений на отсчёт. */
+ * один голос с легато, моно-дека, без общей арены, подмешивание в буфер, меньше вычислений на отсчёт,
+ * связная игра через короткие паузы и своя дешёвая реверберация. */
 #include "synth_common.h"
+#include "violin_room.h"
+
+/* Связная игра: после Note Off смычок ещё столько остаётся на струне (чуть ослабнув). Следующая нота, пришедшая
+ * за это время, берётся тем же движением смычка. Паузы мелодии композитора - 139 мс. 0 - выключить. */
+#ifndef VIOLIN_HOLD_MS
+#define VIOLIN_HOLD_MS 160
+#endif
+/* Реверберация скрипки (violin_room.h). Выключается, если в сборке есть общая (SYNTH_REVERB_ENABLE). */
+#ifndef VIOLIN_ROOM_ENABLE
+#define VIOLIN_ROOM_ENABLE 1
+#endif
+#if defined(SYNTH_REVERB_ENABLE) && SYNTH_REVERB_ENABLE
+#undef VIOLIN_ROOM_ENABLE
+#define VIOLIN_ROOM_ENABLE 0
+#endif
+#ifndef VIOLIN_ROOM_WET
+#define VIOLIN_ROOM_WET 0.17f          /* хвост на 11 дБ тише прямого звука, как CC91 = 20 в PurrMidi */
+#endif
 
 #include <atomic>
 #include <algorithm>
@@ -57,7 +76,14 @@ constexpr int      kMinNote    = 31;                   /* G1 - ниже стру
 constexpr int      kMaxNote    = 108;                  /* C8 - выше петля становится короче 12 отсчётов */
 
 constexpr float    kGlide       = 0.25f;               /* легато: доля пути к новой высоте за подблок (≈ 2,3 мс) */
-constexpr uint32_t kBodyTail    = 9600U;               /* дека досчитывается 0,2 с после голоса, потом не считается */
+#if VIOLIN_ROOM_ENABLE
+constexpr uint32_t kTail        = 86400U;              /* дека и реверберация досчитываются 1,8 с после голоса */
+#else
+constexpr uint32_t kTail        = 9600U;               /* дека досчитывается 0,2 с после голоса, потом не считается */
+#endif
+constexpr int32_t  kFadeSamples = 128;                 /* гашение звенящей струны перед новой нотой: 2,7 мс */
+constexpr uint32_t kHoldSamples = (uint32_t)(VIOLIN_HOLD_MS) * 48U;
+constexpr float    kHoldBow     = 0.6f;                /* скорость смычка во время удержания, доля от полной */
 
 /* Положение смычка (доля длины струны со стороны подставки): CC70 = 0 ... 127 -> 0.07 ... 0.22; по умолчанию 0.127. */
 constexpr float    kBowPosMin     = 0.07f;
@@ -126,6 +152,11 @@ synth::NoteInput<ViolinEvent, kFifoSize, kNoteOnLimit> g_input;
 /* ------------------------------------------------------------------------------------------------------------
  * Голос
  * ------------------------------------------------------------------------------------------------------------ */
+struct PendingNote {
+    uint8_t note;
+    float   vel;
+};
+
 struct Voice {
     float    neck[kNeckSize];          /* линия задержки «гриф» */
     float    bridge[kBridgeSize];      /* линия задержки «подставка» */
@@ -143,6 +174,10 @@ struct Voice {
     float    env;                      /* огибающая скорости смычка 0..1 */
     float    att_coef;                 /* коэффициент разгона смычка за отсчёт (зависит от velocity и CC73) */
     float    bow_peak;                 /* пиковая скорость смычка для этой ноты */
+    float    bow_cur;                  /* она же, сглаженная: акцент на легато без скачка */
+    uint32_t hold_left;                /* >0: клавиша отпущена, смычок ещё на струне */
+    int32_t  fade_left;                /* >0: струна гасится перед стартом pending-ноты */
+    PendingNote pending;
     float    vel;                      /* velocity 0..1 */
     float    pitch_gain;               /* выравнивание громкости по высоте (низкие ноты иначе громче) */
     float    loop_gain;                /* усиление петли за период (сглаживается) */
@@ -221,6 +256,9 @@ constexpr int   kBodyModes   = (int)(sizeof(kBody) / sizeof(kBody[0]));
 constexpr float kBodyDry     = 0.45f;     /* прямой сигнал в сумме с резонансами */
 
 Biquad g_body_l[kBodyModes];
+#if VIOLIN_ROOM_ENABLE
+ViolinRoom g_room;
+#endif
 float  g_hp_x1 = 0.0f, g_hp_y1 = 0.0f;    /* ФВЧ ~20 Гц: убирает постоянную составляющую от смычка */
 float  g_lp_l  = 0.0f;    /* общий ФНЧ ~9 кГц на выходе */
 constexpr float kHpCoef = 0.99738f;       /* exp(-2π·20/48000) */
@@ -272,6 +310,9 @@ void StartVoice(Voice &v, uint8_t note, float vel)
 
     v.vel = vel;
     v.bow_peak = 0.04f + 0.12f * vel;                    /* скорость смычка растёт с velocity */
+    v.bow_cur = v.bow_peak;
+    v.hold_left = 0U;
+    v.fade_left = 0;
     v.env = 0.0f;
     v.level = 1.0f;
     v.burst = 1.0f;
@@ -295,8 +336,19 @@ inline bool VoiceIsIdle(const Voice &v)
     return v.note_state.load(std::memory_order_relaxed) < 0;
 }
 
-/* Голос один (как на настоящей скрипке, одна струна). Если он звучит, новая нота берётся на той же струне: линии
- * задержки не очищаются, высота скользит к новой за несколько миллисекунд (легато). Приоритет у последней ноты. */
+/* Клавиша отпущена (и педаль не держит): смычок снимается сразу или после паузы связной игры. */
+void Release(Voice &v)
+{
+    v.sustain_held = false;
+    if (!v.gate) return;
+    if (kHoldSamples != 0U) v.hold_left = kHoldSamples;
+    else v.gate = false;
+}
+
+/* Голос один (как на настоящей скрипке, одна струна). Приоритет у последней ноты:
+ *  - смычок на струне (ноты перекрываются или пауза короче VIOLIN_HOLD_MS) - легато: высота скользит к новой,
+ *    без шумового всплеска, вибрато не прерывается;
+ *  - смычок уже снят - отдельная нота, как в PurrMidi: звенящая струна гасится за 2,7 мс и берётся заново. */
 void HandleNoteOn(const ViolinEvent &ev)
 {
     Voice &v = g_voices[0];
@@ -309,23 +361,34 @@ void HandleNoteOn(const ViolinEvent &ev)
         return;
     }
 
-    if (cur == (int32_t)ev.note) {
-        if (v.press_count < 255) v.press_count++;
+    const bool same = (cur == (int32_t)ev.note);
+    if (same && v.press_count > 0 && v.press_count < 255) {
+        v.press_count++;
     } else {
-        g_input.ReleasePress((uint8_t)cur);
-        const float f0 = synth::MidiFreq((uint8_t)FoldNote(ev.note));
-        v.target_len = kSampleRate / f0;
-        v.pitch_gain = (f0 < 250.0f) ? std::pow(f0 * (1.0f / 250.0f), 0.35f) : 1.0f;
-        v.age_samples = 0;                 /* вибрато новой ноты снова с задержкой */
+        if (!same) g_input.ReleasePress((uint8_t)cur);
         v.press_count = 1;
-        v.note_state.store((int32_t)ev.note, std::memory_order_release);
+    }
+
+    if (v.fade_left > 0 || (!v.gate && !v.sustain_held)) {
+        if (v.fade_left == 0) v.fade_left = kFadeSamples;
+        v.pending.note = ev.note;
+        v.pending.vel  = ev.vel;
+    } else {
+        if (!same) {
+            const float f0 = synth::MidiFreq((uint8_t)FoldNote(ev.note));
+            v.target_len = kSampleRate / f0;
+            v.pitch_gain = (f0 < 250.0f) ? std::pow(f0 * (1.0f / 250.0f), 0.35f) : 1.0f;
+        } else {
+            v.burst = 1.0f;                /* повтор той же ноты: смычок берёт заново */
+        }
+        v.vel = ev.vel;
+        v.bow_peak = 0.04f + 0.12f * ev.vel;
     }
     v.gate = true;
     v.kill = false;
     v.sustain_held = false;
-    v.vel = ev.vel;
-    v.bow_peak = 0.04f + 0.12f * ev.vel;
-    v.burst = 1.0f;
+    v.hold_left = 0U;
+    v.note_state.store((int32_t)ev.note, std::memory_order_release);
 }
 
 void HandleNoteOff(uint8_t note)
@@ -335,12 +398,9 @@ void HandleNoteOff(uint8_t note)
         if (v.note_state.load(std::memory_order_relaxed) == (int32_t)note && v.press_count > 0) {
             v.press_count--;
             if (v.press_count == 0) {
-                if (g_pedal) {
-                    v.sustain_held = true;
-                } else {
-                    v.sustain_held = false;
-                    v.gate = false;
-                }
+                if (g_pedal) v.sustain_held = true;
+                else if (v.fade_left == 0) Release(v);
+                /* во время гашения: Release() после старта новой ноты, см. RenderVoice */
             }
         }
     }
@@ -354,9 +414,14 @@ void HandleKill()
         Voice &v = g_voices[i];
         v.press_count = 0;
         v.sustain_held = false;
+        v.hold_left = 0U;
+        v.fade_left = 0;
         v.gate = false;
         v.kill = true;
     }
+#if VIOLIN_ROOM_ENABLE
+    g_room.Kill();
+#endif
 }
 
 void HandleSustain(uint8_t value)
@@ -367,7 +432,7 @@ void HandleSustain(uint8_t value)
         for (int i = 0; i < kVoices; ++i) {
             Voice &v = g_voices[i];
             v.sustain_held = false;
-            if (v.press_count == 0) v.gate = false;
+            if (v.press_count == 0 && v.fade_left == 0) Release(v);
         }
     }
 }
@@ -392,6 +457,7 @@ struct ChunkCtx {
 bool RenderVoice(Voice &v, uint32_t n, const ChunkCtx &c, float *mix)
 {
     const bool  gate_on = v.gate || v.sustain_held;
+    const bool  holding = v.hold_left > 0U;
     v.total_len += (v.target_len - v.total_len) * kGlide;
     v.bridge_len = (uint32_t)Clamp(std::floor(v.beta * v.total_len + 0.5f), 2.0f, (float)(kBridgeSize - 4U));
     const float D       = v.total_len * c.pb_scale;
@@ -444,14 +510,21 @@ bool RenderVoice(Voice &v, uint32_t n, const ChunkCtx &c, float *mix)
     const float vib0 = vib_amount(v.age_samples) * c.vib_frac;
     const float vib1 = vib_amount(v.age_samples + n) * c.vib_frac;
 
-    const float env_target = gate_on ? 1.0f : 0.0f;
-    const float env_coef   = gate_on ? v.att_coef : (v.kill ? c.kill_rel_coef : c.rel_coef);
+    const float env_target = gate_on ? (holding ? kHoldBow : 1.0f) : 0.0f;
+    const float env_coef   = gate_on ? (holding ? c.rel_coef : v.att_coef) : (v.kill ? c.kill_rel_coef : c.rel_coef);
+
+    /* Гашение перед новой нотой (из PurrMidi). */
+    const bool  fading = v.fade_left > 0;
+    const float fg0 = fading ? (float)v.fade_left / (float)kFadeSamples : 1.0f;
+    const float fg1 = fading ? (float)std::max<int32_t>(v.fade_left - (int32_t)n, 0) / (float)kFadeSamples : 1.0f;
+
+    v.bow_cur += (v.bow_peak - v.bow_cur) * 0.1f;
 
     /* Локальные копии состояния - компилятор держит их в регистрах. */
     float    env = v.env, burst = v.burst, lp = v.lp_y, ap_y = v.ap_y, dc_x1 = v.dc_x1, dc_y1 = v.dc_y1;
     uint32_t nw = v.neck_w, bw = v.bridge_w;
     const uint32_t lb = v.bridge_len;
-    const float bow_scale = v.bow_peak * c.expr;
+    const float bow_scale = v.bow_cur * c.expr;
     const float burst_decay = 0.99896f;          /* exp(-1/(0.02 с · 48000)) */
     const float inv_n = 1.0f / (float)n;
     float chunk_max = 0.0f;
@@ -498,7 +571,7 @@ bool RenderVoice(Voice &v, uint32_t n, const ChunkCtx &c, float *mix)
         ++nw;
         ++bw;
 
-        mix[k] += b_out * v.pitch_gain;
+        mix[k] += b_out * (fg0 + (fg1 - fg0) * ((float)k * inv_n)) * v.pitch_gain;
         const float ab = std::fabs(b_out);
         if (ab > chunk_max) chunk_max = ab;
     }
@@ -507,6 +580,25 @@ bool RenderVoice(Voice &v, uint32_t n, const ChunkCtx &c, float *mix)
     v.neck_w = nw;  v.bridge_w = bw;
     v.age_samples += n;
     v.level = std::max(chunk_max, v.level * 0.9f);
+
+    if (fading) {
+        v.fade_left -= (int32_t)n;
+        if (v.fade_left <= 0) {
+            const PendingNote pn = v.pending;
+            const uint8_t cnt = v.press_count;
+            const bool held = v.sustain_held;
+            StartVoice(v, pn.note, pn.vel);
+            v.press_count = cnt;
+            v.sustain_held = held;
+            if (cnt == 0U && !held) Release(v);    /* Note Off пришёл во время гашения */
+        }
+        return false;
+    }
+
+    if (holding) {
+        v.hold_left = (v.hold_left > n) ? v.hold_left - n : 0U;
+        if (v.hold_left == 0U) v.gate = false;     /* пауза затянулась: смычок снимается */
+    }
 
     return !v.gate && !v.sustain_held && v.env < 1.0e-3f && v.level < 1.0e-4f;
 }
@@ -540,6 +632,9 @@ void ViolinSynth_Init(void)
     }
     g_hp_x1 = g_hp_y1 = 0.0f;
     g_lp_l = 0.0f;
+#if VIOLIN_ROOM_ENABLE
+    g_room.Init();
+#endif
     g_tail = 0U;
     g_prev_gain = 0.0f;
     g_snap = true;
@@ -658,6 +753,8 @@ void ViolinSynth_Mix(int16_t *buffer, uint32_t num_frames, float level)
             v.press_count = 0;
             v.sustain_held = false;
             v.gate = false;
+            v.hold_left = 0U;
+            v.fade_left = 0;
             v.env = 0.0f;
             v.level = 0.0f;
             v.note_state.store(-1, std::memory_order_relaxed);
@@ -693,11 +790,14 @@ void ViolinSynth_Mix(int16_t *buffer, uint32_t num_frames, float level)
 
     /* Ни ноты, ни хвоста деки: буфер не трогаем, время не тратим. */
     if (g_voices[0].note_state.load(std::memory_order_relaxed) >= 0) {
-        g_tail = kBodyTail;
+        g_tail = kTail;
     } else if (g_tail == 0U) {
         return;
     } else {
         g_tail = (g_tail > num_frames) ? g_tail - num_frames : 0U;
+#if VIOLIN_ROOM_ENABLE
+        if (g_tail == 0U) g_room.Reset();   /* остаток хвоста (-60 дБ) не должен вернуться со следующей нотой */
+#endif
     }
 
     const float rel_time = kReleaseBase * rel_scale;
@@ -748,6 +848,7 @@ void ViolinSynth_Mix(int16_t *buffer, uint32_t num_frames, float level)
                 v.press_count = 0;
                 v.gate = false;
                 v.sustain_held = false;
+                v.hold_left = 0U;
                 v.note_state.store(-1, std::memory_order_release);
             }
         }
@@ -774,7 +875,12 @@ void ViolinSynth_Mix(int16_t *buffer, uint32_t num_frames, float level)
             g_lp_l += kOutLpK * (yl - g_lp_l);
 
             /* Добавляется к тому, что уже в буфере (E-Piano), с насыщением. */
-            const float sv = synth::SoftLimit(g_lp_l, 0.80f, 0.98f) * level * 32767.0f;
+#if VIOLIN_ROOM_ENABLE
+            const float wet = g_lp_l + g_room.Process(g_lp_l, VIOLIN_ROOM_WET);
+#else
+            const float wet = g_lp_l;
+#endif
+            const float sv = synth::SoftLimit(wet, 0.80f, 0.98f) * level * 32767.0f;
             for (int ch = 0; ch < 2; ++ch) {
                 const int32_t sum = (int32_t)*out + (int32_t)sv;
                 *out++ = (int16_t)(sum > 32767 ? 32767 : (sum < -32768 ? -32768 : sum));

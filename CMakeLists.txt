@@ -121,6 +121,10 @@ endif()
 set(PURRTUNE_REVERB 0 CACHE STRING "Reverb: 0 off, 1 on")
 set(PURRTUNE_REVERB_LEVEL 20 CACHE STRING "Reverb depth 0..127")
 
+# Small reverb of the violin alone (Synth/Violin/violin_room.h): 1 on (default), 0 off. Off by itself
+# with PURRTUNE_REVERB=1.
+set(PURRTUNE_VIOLIN_ROOM 1 CACHE STRING "Violin reverb: 0 off, 1 on")
+
 # The harmony part (chords under the melody, step D2): 1 on (default), 0 melody only
 set(PURRTUNE_HARMONY 1 CACHE STRING "Harmony part: 0 off, 1 on")
 
@@ -135,6 +139,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
     AUDIO_SOURCE=${PURRTUNE_AUDIO_SOURCE}
     SYNTH_VIOLIN_ENABLE=${PURRTUNE_VIOLIN}
+    VIOLIN_ROOM_ENABLE=${PURRTUNE_VIOLIN_ROOM}
     SYNTH_DRUMS_ENABLE=${PURRTUNE_DRUMS}
     EPIANO_NUM_VOICES=${PURRTUNE_EPIANO_VOICES}
     EPIANO_MAX_NOTE_ON_PER_BLOCK=${PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK}
