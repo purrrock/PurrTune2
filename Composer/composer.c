@@ -438,7 +438,7 @@ static MotifPlan RandomMotif(uint32_t cell_count)
   motif.cell[0] = (uint8_t)Random(cell_count);
   motif.cell[1] = (uint8_t)Random(cell_count);
   motif.contour = (uint8_t)Random(ARRAY_SIZE(contours));
-  motif.staccato = (Random(3U) == 0U);
+  motif.staccato = (Random(5U) == 0U);
   return motif;
 }
 

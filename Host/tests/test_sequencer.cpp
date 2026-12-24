@@ -182,7 +182,7 @@ void test_velocity_rules() {
 }
 
 // Длина звучания и старт тонов арпеджио: при вызовах каждую миллисекунду времена точные.
-// Обычная нота звучит steps * step_ms - 20 мс, стаккато - 45%, тоны арпеджио стартуют через полшага.
+// Обычная нота звучит steps * step_ms - 20 мс, стаккато - 65%, тоны арпеджио стартуют через полшага.
 void test_note_lengths_and_arpeggio_timing() {
     int checked_notes = 0, checked_staccato = 0, checked_arpeggio = 0;
     for (uint32_t seed : kSeeds) {

@@ -33,7 +33,7 @@ extern "C" {
 #define SEQ_ARPEGGIO_LOUD_VELOCITY    80U   /* a loud arpeggio is three notes on top of each other */
 #define SEQ_ARPEGGIO_VELOCITY_DROP    12U   /* upper chord tones are softer */
 #define SEQ_NOTE_GAP_MS               20U   /* silence at the end of each note */
-#define SEQ_STACCATO_PERCENT          45U   /* sounding part of a staccato note */
+#define SEQ_STACCATO_PERCENT          65U   /* sounding part of a staccato note */
 #define SEQ_ARPEGGIO_SPACING_PERCENT  50U   /* between chord tones, % of the step */
 #define SEQ_MAX_CATCH_UP_STEPS        4U    /* steps handled by one Sequencer_Update() */
 
