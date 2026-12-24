@@ -21,13 +21,13 @@ extern "C" {
  * cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0, or edit the default here. */
 #define AUDIO_SOURCE_TONE         0  /* 440 Hz sine: the check of the I2S path (steps A3, A4) */
 #define AUDIO_SOURCE_TEST_MELODY  1  /* the test melody on the E-Piano, no composer (step B3) */
-#define AUDIO_SOURCE_COMPOSER     2  /* the composer log in the main loop; the E-Piano is silent until step C4 */
+#define AUDIO_SOURCE_COMPOSER     2  /* the composer plays on the E-Piano (the default) */
 #define AUDIO_SOURCE_STRESS       3  /* worst-case load for the E-Piano: 8 voices, tails, a storm of new notes (step B4) */
 #define AUDIO_SOURCE_VIOLIN       4  /* violin melody over E-Piano chords and bass, to measure the load (step G) */
 #define AUDIO_SOURCE_DRUMS        5  /* synthesized drums, E-Piano chords and bass, violin melody (step G) */
 #define AUDIO_SOURCE_SOLO         6  /* the parts one after another, each alone (test_solo.h) */
 #ifndef AUDIO_SOURCE
-#define AUDIO_SOURCE  AUDIO_SOURCE_TEST_MELODY
+#define AUDIO_SOURCE  AUDIO_SOURCE_COMPOSER
 #endif
 
 /* Start the circular DMA over `values` 16-bit values (both channels counted). Returns 0 on success. */

@@ -84,9 +84,9 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Music
 )
 
-# What the firmware plays: 0 test tone, 1 test melody on the E-Piano (default), 2 composer log
+# What the firmware plays: 0 test tone, 1 test melody on the E-Piano, 2 composer (default)
 # (see Audio/audio_i2s.h). Example: cmake --preset Release -DPURRTUNE_AUDIO_SOURCE=0
-set(PURRTUNE_AUDIO_SOURCE 1 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test, 6 solo parts")
+set(PURRTUNE_AUDIO_SOURCE 2 CACHE STRING "Audio source: 0 tone, 1 test melody, 2 composer, 3 stress, 4 violin test, 5 drums test, 6 solo parts")
 
 # E-Piano voices and new notes per block (the 4-voice ensemble limit): only the drums test source (5) uses
 # them, all the other sources keep the 8 voices of PurrMidi. 0 notes per block means no limit.

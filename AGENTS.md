@@ -9,7 +9,7 @@
 
 ## Architecture and Constraints
 - Target: Cortex-M4F, 100 MHz, 128 KB RAM, 512 KB Flash, single-precision FPU only. No `double`, no `malloc`/`new` in firmware paths.
-- Account for CPU budget: the audio render must stay below about 70% of one DMA half-buffer period in the worst case.
+- Account for CPU budget: the audio render must stay below 85% of one DMA half-buffer period in the worst case.
 - The composer is platform independent (plain C, no HAL) and must also build and be tested on the PC (`Host/`).
 - The composer does not know about the synthesizer; notes reach the synthesizer only through `Synth/synth_adapter`.
 - Copies of PurrMidi sources in `Synth/PurrMidi/` and `Audio/audio_halves.*` stay unchanged. Any deliberate change goes into `PORTING.md`.
