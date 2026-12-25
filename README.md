@@ -158,6 +158,21 @@ Audio started: sample rate 48000 Hz, block 128 frames, budget 266624 cycles
 
 Послушать тестовую мелодию на ПК без платы: `build/host/purrtune_melody_wav melody.wav` (сборка хоста описана в [Host/README.md](Host/README.md)).
 
+### Демо в браузере (GitHub Pages)
+
+В каталоге [docs/](docs/) лежит статический сайт: тот же композитор и то же электропиано, что в прошивке (`AUDIO_SOURCE=2`), собранные в WebAssembly. Обёртка [Web/purr_export.cpp](Web/purr_export.cpp) только вызывает `LivePlayer_*` и `Synth_Render` в том же порядке, что `Core/Src/main.c`. Свой музыки она не сочиняет.
+
+Включить сайт: в репозитории **Settings → Pages → Build and deployment → Deploy from a branch**, ветка `main`, папка **`/docs`**. Адрес будет `https://purrrock.github.io/purrtune2/`.
+
+Пересобрать модуль после изменений композитора или синтезатора (нужен [Emscripten](https://emscripten.org)):
+
+```
+sh Web/build.sh
+```
+
+Скрипт перезаписывает `docs/purrtune.js` (модуль WebAssembly внутри этого файла). Страница, стиль и аудиопоток (`docs/index.html`, `player.js`, `player.css`, `worklet.js`) от сборки не зависят. Подробности — в [Web/README.md](Web/README.md).
+
+
 ### Что вы увидите (лог композитора, источник 2)
 
 Подключите терминал к адаптеру: 115200 бод, 8N1. После сброса:
@@ -209,6 +224,8 @@ Music/       Секвенсор, живой плеер, менеджер гол�
 Platform/    Диагностика (счётчик тактов, вывод в UART), консольный приёмник секвенсора
 Synth/       Адаптер; PurrMidi/ (E-Piano, реверб), Violin/, Drums/
 Host/        Сборка на ПК: purrtune_host, запись MIDI и WAV, тесты
+Web/         Обёртка WebAssembly: тот же композитор для демо-сайта
+docs/        Демо GitHub Pages (страница и собранный модуль)
 Core/        Код, сгенерированный STM32CubeMX, и main.c
 Drivers/     STM32 HAL и CMSIS
 cmake/       Файлы toolchain
