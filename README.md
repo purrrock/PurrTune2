@@ -162,15 +162,16 @@ Audio started: sample rate 48000 Hz, block 128 frames, budget 266624 cycles
 
 В каталоге [docs/](docs/) лежит статический сайт: тот же композитор и то же электропиано, что в прошивке (`AUDIO_SOURCE=2`), собранные в WebAssembly. Обёртка [Web/purr_export.cpp](Web/purr_export.cpp) только вызывает `LivePlayer_*` и `Synth_Render` в том же порядке, что `Core/Src/main.c`. Свой музыки она не сочиняет.
 
-Включить сайт: в репозитории **Settings → Pages → Build and deployment → Deploy from a branch**, ветка `main`, папка **`/docs`**. Адрес будет `https://purrrock.github.io/purrtune2/`.
+Сайт: <https://purrrock.github.io/purrtune2/>. Он пересобирается и публикуется сам после каждого push в `main` (workflow [.github/workflows/pages.yml](.github/workflows/pages.yml), результат виден на вкладке **Actions**). Один раз в репозитории нужно выбрать **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-Пересобрать модуль после изменений композитора или синтезатора (нужен [Emscripten](https://emscripten.org)):
+Собрать модуль на своём ПК (нужен [Emscripten](https://emscripten.org)):
 
 ```
 sh Web/build.sh
+node Web/smoke_test.js
 ```
 
-Скрипт перезаписывает `docs/purrtune.js` (модуль WebAssembly внутри этого файла). Страница, стиль и аудиопоток (`docs/index.html`, `player.js`, `player.css`, `worklet.js`) от сборки не зависят. Подробности — в [Web/README.md](Web/README.md).
+Скрипт создаёт `docs/purrtune.js` (модуль WebAssembly внутри этого файла); в репозитории его нет. Подробности — в [Web/README.md](Web/README.md).
 
 
 ### Что вы увидите (лог композитора, источник 2)

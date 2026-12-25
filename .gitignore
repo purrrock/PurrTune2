@@ -56,3 +56,5 @@ dkms.conf
 
 # STM32
 /build
+# Web demo: built by GitHub Actions
+/docs/purrtune.js

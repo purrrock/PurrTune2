@@ -19,12 +19,16 @@
 sh Web/build.sh
 ```
 
-Результат: `docs/purrtune.js`. Модуль WebAssembly встроен в этот файл (`SINGLE_FILE`), отдельный `.wasm` не нужен: так страница работает и на GitHub Pages, и там, где сервер не отдаёт тип `application/wasm`. Файл нужно коммитить вместе со страницей — Pages сам C++ не собирает.
+Результат: `docs/purrtune.js`. Модуль WebAssembly встроен в этот файл (`SINGLE_FILE`), отдельный `.wasm` не нужен. Файл не хранится в репозитории: его собирает GitHub Actions.
+
+Проверка собранного модуля: `node Web/smoke_test.js`.
+
+Чтобы посмотреть страницу на своём ПК, после сборки запустите `python -m http.server -d docs` и откройте `http://localhost:8000`.
 
 ## Публикация
 
-**Settings → Pages → Deploy from a branch → `main` → `/docs`.**
+Workflow [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) при каждом push в `main` собирает модуль (Emscripten 4.0.9), проверяет его и публикует каталог `docs/` на GitHub Pages. Его можно запустить и вручную: **Actions → Web demo → Run workflow**. Для pull request выполняются только сборка и проверка.
 
-Сайт откроется по адресу `https://<user>.github.io/purrtune2/`. Ссылки в странице относительные, поэтому каталог `/docs` подходит и для проектного сайта, и для корня домена.
+Один раз: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-Файл `docs/.nojekyll` нужен, чтобы Jekyll не трогал выдачу.
+Сайт открывается по адресу `https://<user>.github.io/purrtune2/`.
