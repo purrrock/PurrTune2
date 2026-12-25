@@ -46,6 +46,14 @@ void test_add_and_contour() {
     CHECK(bar.half[0].count == MOTIF_HALF_NOTES);
 }
 
+// Номер первого события половины такта (0, 1; 2 - конец такта)
+uint8_t HalfStart(const Bar &bar, int half) {
+    unsigned position = 0;
+    uint8_t i = 0;
+    while (i < bar.count && position < 8u * half) position += bar.events[i++].steps;
+    return i;
+}
+
 void test_theme_returns() {
     long notes = 0, same = 0;
     for (uint32_t seed = 1; seed <= 200; ++seed) {
@@ -53,18 +61,21 @@ void test_theme_returns() {
         for (int c = 0; c < 5; ++c) {
             Bar bars[16];
             NextComposition(bars);
-            // A' (такты 4..7) и последнее A (12..14) против первого A; изменённые половины не считаются
-            const int repeats[][2] = {{4, 0}, {5, 1}, {6, 2}, {7, 3}, {12, 0}, {13, 1}, {14, 2}};
+            // Половины, которые по правилам docs/FORM.md повторяются без преобразований:
+            // такт повтора, такт темы, половины (1 - первая, 2 - вторая, 3 - обе)
+            const int repeats[][3] = {{4, 0, 3}, {5, 1, 1}, {6, 2, 1}, {7, 3, 3},
+                                      {12, 0, 3}, {13, 1, 2}, {14, 2, 1}};
             for (const auto &r : repeats) {
                 const Bar &again = bars[r[0]], &first = bars[r[1]];
-                const bool half_varied = r[0] == 5 || r[0] == 14;
-                unsigned position = 0;
-                for (uint8_t i = 0; i < again.count && i < first.count; ++i) {
-                    if (half_varied && position >= 8) break;
-                    position += again.events[i].steps;
-                    CHECK(again.events[i].steps == first.events[i].steps);  // ритм всегда тот же
-                    ++notes;
-                    if (SameEvent(again.events[i], first.events[i])) ++same;
+                for (int half = 0; half < 2; ++half) {
+                    if ((r[2] & (1 << half)) == 0) continue;
+                    uint8_t i = HalfStart(again, half), j = HalfStart(first, half);
+                    const uint8_t end = HalfStart(again, half + 1);
+                    for (; i < end && j < first.count; ++i, ++j) {
+                        CHECK(again.events[i].steps == first.events[j].steps);  // ритм тот же
+                        ++notes;
+                        if (SameEvent(again.events[i], first.events[j])) ++same;
+                    }
                 }
             }
         }

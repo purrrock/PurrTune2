@@ -11,7 +11,9 @@
   *          down, then a short pause follows before the next composition.
   *          The parts differ in dynamics: A, then A softer, B louder, A.
   *          The notes of the first A and of B are kept as themes (motif.h); a
-  *          returning A plays its theme from memory, apart from small changes.
+  *          returning A plays its theme from memory with variations, and B
+  *          develops its own first bar. The form, the cadences and the allowed
+  *          transformations are described in docs/FORM.md.
   *          Pitches are indexes of the scale: 0 = A3, 7 = A4, 14 = A5.
   ******************************************************************************
   */
@@ -90,6 +92,19 @@ static const uint8_t tempos[] = {84, 92, 100, 108, 118};
 /* AddCell modes */
 #define CELL_FORCE_ANCHOR  0x01U  /* the first note is exactly the anchor */
 #define CELL_QUESTION      0x02U  /* the last note stays unfinished */
+#define CELL_DOMINANT      0x04U  /* the last note belongs to E: it leads back to A */
+
+/* Bit n = scale class n: where a half cadence may stop */
+#define QUESTION_CLASSES   ((1U << CLASS_E) | (1U << CLASS_B) | (1U << CLASS_D))
+#define DOMINANT_CLASSES   ((1U << CLASS_E) | (1U << CLASS_B) | (1U << CLASS_GS))
+
+/* Final cadences: the two notes before the tonic, in scale steps from it */
+static const int8_t cadences[][2] =
+{
+  {-3, -1},  /* E G# A */
+  { 1, -1},  /* B G# A */
+  { 2,  1},  /* C B A  */
+};
 
 /* Melodic movement in scale steps: runs, zigzags and arches */
 static const int8_t contours[][8] =
@@ -114,6 +129,10 @@ static MotifPlan motif_a[2];
 static MotifPlan motif_b[2];
 static Motif_Theme themes[2];    /* what A and B really played */
 static uint8_t variation[2];     /* replacement cells for repeats of A */
+static uint8_t merge_first;      /* A': 1 = augment the rhythm, 0 = diminish */
+static uint8_t b_sequence;       /* B bar 2 repeats bar 1 at another pitch */
+static uint8_t b_invert;         /* B bar 3 mirrors the contour of bar 1 */
+static uint8_t cadence;          /* index in cadences[] */
 static uint8_t prog_a;
 static uint8_t prog_b;
 static uint8_t long_ending;
@@ -276,27 +295,32 @@ static int8_t PickNote(int32_t target, uint8_t chord, uint8_t strong)
   return last;
 }
 
-/* The allowed E, B or D closest to the target: a note that asks for an answer */
-static int8_t PickQuestion(int32_t target, uint8_t chord, uint8_t strong)
+/* The allowed note of one of the classes closest to the target: the end of a
+   half cadence */
+static int8_t PickCadence(int32_t target, uint8_t chord, uint8_t strong, uint8_t classes)
 {
   for (int32_t d = 0; d <= TOP_NOTE; d++)
   {
     for (int32_t sign = -1; sign <= 1; sign += 2)
     {
       int32_t note = target + sign * d;
-      if (!Allowed(note, chord, strong, 0U))
-      {
-        continue;
-      }
-      uint8_t pitch_class = (uint8_t)(note % 7);
-      if ((pitch_class == CLASS_E) || (pitch_class == CLASS_B) ||
-          (pitch_class == CLASS_D))
+      if (Allowed(note, chord, strong, 0U) && ((classes & (1U << (note % 7))) != 0U))
       {
         return (int8_t)note;
       }
     }
   }
   return PickNote(target, chord, strong);  /* nothing fits: a normal note */
+}
+
+/* The classes the last note of this half must belong to, 0 = any */
+static uint8_t CadenceClasses(uint8_t mode)
+{
+  if ((mode & CELL_QUESTION) != 0U)
+  {
+    return QUESTION_CLASSES;
+  }
+  return ((mode & CELL_DOMINANT) != 0U) ? DOMINANT_CLASSES : 0U;
 }
 
 /* Half a bar of melody. anchor >= 0 sets the target of the first note. */
@@ -326,6 +350,12 @@ static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
       continue;
     }
 
+    /* A dominant ending: G# only as the very last note, else it has to go to A */
+    if ((mode & CELL_DOMINANT) != 0U)
+    {
+      no_leading_tone = (uint8_t)(i < last_sounding);
+    }
+
     int8_t move = contour[*note_number % 8U];
     int32_t target = ((i == 0U) && (anchor >= 0)) ? anchor : last + move;
 
@@ -348,9 +378,9 @@ static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
     {
       note = anchor;
     }
-    else if (((mode & CELL_QUESTION) != 0U) && (i == last_sounding))
+    else if ((CadenceClasses(mode) != 0U) && (i == last_sounding))
     {
-      note = PickQuestion(target, chord, strong);
+      note = PickCadence(target, chord, strong, CadenceClasses(mode));
     }
     else
     {
@@ -373,13 +403,16 @@ static void AddCell(Music_Event *events, uint8_t *count, const int8_t *cell,
   }
 }
 
-/* Half a bar of a theme from memory. A remembered note that no longer fits
-   (the chord has changed, or it is too far from the previous note) is replaced
-   by the closest one that does; mode is the same as in AddCell(). */
+/* Half a bar from memory, as it is or transformed. A note that does not fit
+   (the chord has changed, it is too far from the previous note, or it does not
+   end the half cadence) is replaced by the closest one that does; mode is the
+   same as in AddCell(). "record" (may be NULL, not "memory") receives what was
+   really played. */
 static void RecallCell(Music_Event *events, uint8_t *count, const Motif_Half *memory,
                        uint8_t position, uint8_t chord, uint8_t *note_number,
-                       int8_t anchor, uint8_t mode)
+                       int8_t anchor, uint8_t mode, Motif_Half *record)
 {
+  uint8_t classes = CadenceClasses(mode);
   uint8_t last_sounding = 0U;
   for (uint8_t i = 0U; i < memory->count; i++)
   {
@@ -389,14 +422,29 @@ static void RecallCell(Music_Event *events, uint8_t *count, const Motif_Half *me
     }
   }
 
+  if (record != NULL)
+  {
+    Motif_Clear(record);
+  }
+
   for (uint8_t i = 0U; i < memory->count; i++)
   {
     uint8_t steps = memory->steps[i];
     int8_t note = memory->degree[i];
 
+    /* A dominant ending: G# only as the very last note, else it has to go to A */
+    if ((mode & CELL_DOMINANT) != 0U)
+    {
+      no_leading_tone = (uint8_t)(i < last_sounding);
+    }
+
     if (note == MOTIF_REST)
     {
       AddEvent(events, count, -1, steps, 0U);
+      if (record != NULL)
+      {
+        Motif_Add(record, MOTIF_REST, steps, 0U);
+      }
       position += steps;
       continue;
     }
@@ -411,11 +459,16 @@ static void RecallCell(Music_Event *events, uint8_t *count, const Motif_Half *me
         note = anchor;
       }
     }
+    else if ((classes != 0U) && (i == last_sounding))
+    {
+      if (!Allowed(note, chord, strong, 1U) || ((classes & (1U << (note % 7))) == 0U))
+      {
+        note = PickCadence(note, chord, strong, classes);
+      }
+    }
     else if (!Allowed(note, chord, strong, 1U))
     {
-      note = (((mode & CELL_QUESTION) != 0U) && (i == last_sounding))
-             ? PickQuestion(note, chord, strong)
-             : PickNote(note, chord, strong);
+      note = PickNote(note, chord, strong);
     }
 
     uint8_t flags = memory->flags[i];
@@ -426,8 +479,41 @@ static void RecallCell(Music_Event *events, uint8_t *count, const Motif_Half *me
     {
       MakeArpeggio(event, note, chord);
     }
+    if (record != NULL)
+    {
+      Motif_Add(record, note, steps, flags);
+    }
     position += steps;
     (*note_number)++;
+  }
+}
+
+/* Shift in scale steps that carries a figure from one chord to another: the
+   distance between their roots, the shorter way. The same chord: one step down. */
+static int8_t SequenceShift(uint8_t from, uint8_t to)
+{
+  static const int8_t root[] = {0, 5, 3, 4};  /* A F D E */
+  int8_t shift = (int8_t)(root[to] - root[from]);
+
+  if (shift > 3)
+  {
+    shift -= 7;
+  }
+  else if (shift < -3)
+  {
+    shift += 7;
+  }
+  return (shift != 0) ? shift : -1;
+}
+
+/* A': diminution or augmentation; whichever fits, the preferred one first */
+static void VaryRhythm(const Motif_Half *src, Motif_Half *dst)
+{
+  uint8_t done = merge_first ? Motif_Merge(src, dst) : Motif_Split(src, dst);
+
+  if (!done)
+  {
+    (void)(merge_first ? Motif_Split(src, dst) : Motif_Merge(src, dst));
   }
 }
 
@@ -457,6 +543,10 @@ static void NewComposition(void)
   }
   prog_a = (uint8_t)Random(ARRAY_SIZE(progressions_a));
   prog_b = (uint8_t)Random(ARRAY_SIZE(progressions_b));
+  merge_first = (uint8_t)Random(2U);
+  b_sequence = (Random(4U) != 0U);
+  b_invert = (uint8_t)Random(2U);
+  cadence = (uint8_t)Random(ARRAY_SIZE(cadences));
   long_ending = (Random(3U) == 0U);
   tempo_pct = tempos[Random(ARRAY_SIZE(tempos))];
 }
@@ -570,17 +660,20 @@ uint8_t Composer_NextBar(Music_Event *events)
 
   if (is_final && (bar == 3U))
   {
-    /* E - G# - A into the closest tonic; after G# just hold the A.
+    /* A cadence of cadences[] into the closest tonic; after G# just hold the A.
        Without a long ending the last notes slow down and the A is loud. */
     int8_t tonic = NearestTonic();
     uint8_t slow = !long_ending;
+    /* A formula from above would leave the range over the high A */
+    const int8_t *formula = cadences[((cadences[cadence][0] > 0) && (tonic == TOP_NOTE))
+                                     ? 0U : cadence];
 
     if ((last % 7) != CLASS_GS)
     {
       cur_stretch = slow ? Slower(115U) : tempo_pct;
-      AddEvent(events, &count, (int8_t)(tonic - 3), 4U, 0U);
+      AddEvent(events, &count, (int8_t)(tonic + formula[0]), 4U, 0U);
       cur_stretch = slow ? Slower(130U) : tempo_pct;
-      AddEvent(events, &count, (int8_t)(tonic - 1), 4U, 0U);
+      AddEvent(events, &count, (int8_t)(tonic + formula[1]), 4U, 0U);
       cur_stretch = slow ? Slower(160U) : tempo_pct;
       dynamics = slow ? MUSIC_FORTE : 0U;
       AddEvent(events, &count, tonic, 8U, 0U);
@@ -603,34 +696,57 @@ uint8_t Composer_NextBar(Music_Event *events)
     int8_t anchor = ((bar % 2U) == 0U) ? (is_b ? ANCHOR_B : ANCHOR_A) : -1;
     uint8_t note_number = 0U;
 
-    /* The first A and B are composed and remembered; a returning A comes
-       from memory, only the changed halves are composed anew */
+    /* The form, see docs/FORM.md. The first A and the start of B are composed
+       and remembered. A returning A comes from memory with variations, B
+       develops its own first bar. */
     Motif_Bar *theme = &themes[is_b].bar[bar];
     Motif_Half scratch;     /* a variation does not overwrite the theme */
+    Motif_Half changed;     /* a transformed half */
     uint8_t recall = !is_b && (part != 0U);
-    uint8_t varied = 0U;
+    uint8_t landing = (bar == 3U) && !is_b;
+    uint8_t second_chord = landing ? (uint8_t)CH_AM : chord;
+    /* B bar 2 is a sequence of bar 1, B bar 3 its inversion */
+    uint8_t derived = is_b && (((bar == 1U) && b_sequence) || ((bar == 2U) && b_invert));
 
-    /* Small changes when A comes back */
-    if ((part == 1U) && (bar == 1U))
+    /* New material in a returning A */
+    uint8_t fresh = recall && (((part == 1U) && (bar == 1U)) || (is_final && (bar == 2U)));
+    if (fresh)
     {
-      second = cells_a[variation[0]];
-      varied = 1U;
+      second = cells_a[variation[is_final]];
     }
-    if (is_final && (bar == 2U))
-    {
-      second = cells_a[variation[1]];
-      varied = 1U;
-    }
-
     if (bar == 3U)
     {
-      /* B: a breath or a run back into A. A finishes on the tonic below. */
+      /* B: a breath or a run back into A. A finishes on the tonic. */
       second = (Random(2U) == 0U) ? cell_pickup : cell_half_end;
     }
 
+    /* First half */
     if (recall)
     {
-      RecallCell(events, &count, &theme->half[0], 0U, chord, &note_number, anchor, 0U);
+      const Motif_Half *source = &theme->half[0];
+
+      /* The last A decorates the answer of the theme */
+      if (is_final && (bar == 1U))
+      {
+        (void)Motif_Split(source, &changed);
+        source = &changed;
+      }
+      RecallCell(events, &count, source, 0U, chord, &note_number, anchor, 0U, NULL);
+    }
+    else if (derived)
+    {
+      const Motif_Half *source = &themes[1].bar[0].half[0];
+
+      if (bar == 1U)
+      {
+        Motif_Transpose(source, &changed,
+                        SequenceShift(progressions_b[prog_b][0], chord));
+      }
+      else
+      {
+        Motif_Invert(source, &changed);
+      }
+      RecallCell(events, &count, &changed, 0U, chord, &note_number, -1, 0U, &theme->half[0]);
     }
     else
     {
@@ -644,17 +760,41 @@ uint8_t Composer_NextBar(Music_Event *events)
       events[0].flags |= MUSIC_GLIDE;
     }
 
-    uint8_t landing = (bar == 3U) && !is_b;
-    uint8_t second_chord = landing ? (uint8_t)CH_AM : chord;
+    /* Second half. The answer comes to rest on the nearest A (Am arpeggio); the
+       question, bar 2, ends on an unfinished note; B ends on the dominant. */
     int8_t second_anchor = landing ? NearestTonic() : -1;
-    /* The answer comes to rest on the nearest A (Am arpeggio); the question,
-       bar 2, ends on an unfinished note */
-    uint8_t mode = landing ? CELL_FORCE_ANCHOR : ((bar == 1U) ? CELL_QUESTION : 0U);
+    uint8_t mode = landing ? CELL_FORCE_ANCHOR
+                   : ((bar == 1U) ? CELL_QUESTION
+                      : ((is_b && (bar == 3U)) ? CELL_DOMINANT : 0U));
 
-    if (recall && !varied)
+    if (recall && !fresh)
     {
-      RecallCell(events, &count, &theme->half[1], 8U, second_chord, &note_number,
-                 second_anchor, mode);
+      const Motif_Half *source = &theme->half[1];
+
+      /* A' varies the rhythm of bar 3 */
+      if ((part == 1U) && (bar == 2U))
+      {
+        VaryRhythm(source, &changed);
+        source = &changed;
+      }
+      RecallCell(events, &count, source, 8U, second_chord, &note_number,
+                 second_anchor, mode, NULL);
+    }
+    else if (derived)
+    {
+      const Motif_Half *source = &themes[1].bar[0].half[1];
+
+      if (bar == 1U)
+      {
+        Motif_Transpose(source, &changed,
+                        SequenceShift(progressions_b[prog_b][0], chord));
+      }
+      else
+      {
+        Motif_Invert(source, &changed);
+      }
+      RecallCell(events, &count, &changed, 8U, chord, &note_number, -1, mode,
+                 &theme->half[1]);
     }
     else
     {

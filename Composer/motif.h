@@ -22,6 +22,7 @@ extern "C" {
 #define MOTIF_HALF_NOTES  4U    /* notes and rests in half a bar, at most */
 #define MOTIF_BARS        4U
 #define MOTIF_REST        (-1)  /* degree of a rest */
+#define MOTIF_TOP         14    /* highest degree, A5 */
 
 typedef struct
 {
@@ -45,6 +46,25 @@ void Motif_Clear(Motif_Half *half);
 
 /* Ignored when the half bar is full */
 void Motif_Add(Motif_Half *half, int8_t degree, uint8_t steps, uint8_t flags);
+
+/* Transformations of half a bar (step E2). "dst" may not be "src". The result
+   stays in the scale and in 0..MOTIF_TOP; fitting it to the chord is the job of
+   the composer. */
+
+/* Every note moved by "shift" scale steps (a diatonic sequence). If any note
+   would leave the range, the whole figure moves by an octave. */
+void Motif_Transpose(const Motif_Half *src, Motif_Half *dst, int8_t shift);
+
+/* The contour mirrored around the first note */
+void Motif_Invert(const Motif_Half *src, Motif_Half *dst);
+
+/* Diminution: the first longest note of 4 steps or more becomes two, the second
+   one a passing or neighbouring note. Returns 0 (dst = src) if impossible. */
+uint8_t Motif_Split(const Motif_Half *src, Motif_Half *dst);
+
+/* Augmentation: two neighbouring notes become one, without moving a note off its
+   beat. Returns 0 (dst = src) if impossible. */
+uint8_t Motif_Merge(const Motif_Half *src, Motif_Half *dst);
 
 /* Contour of a bar: the intervals in scale steps between neighbouring sounding
    notes. Returns how many were written, at most "max". */

@@ -112,6 +112,7 @@ endfunction()
 
 purrtune_test(test_composer purrtune_music)
 purrtune_test(test_motif purrtune_music)
+purrtune_test(test_variation purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
 purrtune_test(test_voice_manager purrtune_music)
 purrtune_test(test_harmony purrtune_music)

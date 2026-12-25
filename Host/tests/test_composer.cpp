@@ -163,8 +163,8 @@ struct Golden {
 
 // Отпечатки первых 200 тактов (см. комментарий в начале файла)
 const Golden kGolden[] = {
-    {1, 0xE4F52666u}, {2, 0x99E6FC43u}, {3, 0x02149FEBu},
-    {0x50555252u, 0x2AEADF45u}, {12345, 0x715BB7FFu}, {0xdeadbeefu, 0xD15EA730u},
+    {1, 0xD05B4E7Bu}, {2, 0xF33E0623u}, {3, 0x1126B3EBu},
+    {0x50555252u, 0xCBBC60C7u}, {12345, 0x42AB2503u}, {0xdeadbeefu, 0x76A095C9u},
 };
 
 void test_golden() {
