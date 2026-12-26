@@ -31,6 +31,7 @@ add_library(purrtune_music STATIC
     ${ROOT}/Composer/arpeggio.c
     ${ROOT}/Composer/balance.c
     ${ROOT}/Composer/motif.c
+    ${ROOT}/Composer/drums.c
     ${ROOT}/Music/rhythm.c
     ${ROOT}/Music/sequencer.c
     ${ROOT}/Music/voice_manager.c
@@ -100,6 +101,17 @@ endif()
 add_executable(purrtune_drums_wav drums_wav.cpp)
 target_link_libraries(purrtune_drums_wav PRIVATE purrtune_test_drums)
 
+# Ансамбль композитора, как в прошивке с источником 2: 8 голосов E-Piano, скрипка и ударные
+add_library(purrtune_ensemble STATIC ${ROOT}/Synth/Drums/drum_synth.c ${ROOT}/Synth/Violin/violin_synth.cpp
+            ${ROOT}/Synth/PurrMidi/epiano_synth.cpp ${ROOT}/Synth/synth_adapter.cpp)
+target_include_directories(purrtune_ensemble PUBLIC ${ROOT}/Synth ${ROOT}/Synth/PurrMidi ${ROOT}/Synth/Violin
+                           ${ROOT}/Synth/Drums)
+target_compile_definitions(purrtune_ensemble PUBLIC SYNTH_VIOLIN_ENABLE=1 SYNTH_DRUMS_ENABLE=1
+                           EPIANO_MAX_NOTE_ON_PER_BLOCK=2)
+if(NOT MSVC)
+    target_compile_options(purrtune_ensemble PRIVATE -O2 -fno-math-errno)
+endif()
+
 find_package(Threads REQUIRED)
 enable_testing()
 
@@ -130,6 +142,7 @@ purrtune_test(test_test_melody purrtune_test_melody)
 purrtune_test(test_test_stress purrtune_test_melody)
 purrtune_test(test_violin purrtune_test_violin)
 purrtune_test(test_drums purrtune_test_drums)
+purrtune_test(test_ensemble purrtune_music purrtune_ensemble)
 
 # Тестовая мелодия на E-Piano в WAV, чтобы послушать на ПК: purrtune_melody_wav out.wav [кругов]
 add_executable(purrtune_melody_wav melody_wav.cpp)

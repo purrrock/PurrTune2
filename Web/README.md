@@ -9,7 +9,7 @@
 3. На каждый блок в 128 кадров (48 кГц): `LivePlayer_Produce`, `LivePlayer_Render`, `Synth_Render`.
 4. Текст лога — `LivePlayer_DrainLog` и форматтеры из `Music/music_log.c`, те же строки, что USART1.
 
-В сборку входят `Composer/`, нужные файлы `Music/` и E-Piano (`Synth/synth_adapter.cpp`, `Synth/PurrMidi/epiano_synth.cpp`). Скрипка, ударные и реверб не включены: в обычной прошивке их тоже нет.
+В сборку входят `Composer/`, нужные файлы `Music/` E-Piano, скрипка и ударные (`Synth/`). Общий реверб не включён: в обычной прошивке его тоже нет.
 
 ## Сборка
 

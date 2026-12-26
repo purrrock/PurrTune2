@@ -166,6 +166,8 @@ inline float soft_limit(float x)
 /*  Голоса                                                                   */
 /* ------------------------------------------------------------------------- */
 
+int g_voice_limit = EPIANO_NUM_VOICES;   /* PurrTune2: EPianoSynth_SetVoiceLimit */
+
 /* Выбор голоса: тот же звук -> свободный -> самый тихий отпущенный -> самый старый */
 Voice* allocate_voice(uint8_t note)
 {
@@ -174,14 +176,14 @@ Voice* allocate_voice(uint8_t note)
             return &g_voices[i];
         }
     }
-    for (int i = 0; i < EPIANO_NUM_VOICES; i++) {
+    for (int i = 0; i < g_voice_limit; i++) {
         if (!g_voices[i].active) {
             return &g_voices[i];
         }
     }
 
     Voice* best = nullptr;
-    for (int i = 0; i < EPIANO_NUM_VOICES; i++) {
+    for (int i = 0; i < g_voice_limit; i++) {
         Voice* v = &g_voices[i];
         if (!v->gate && (!best || v->level < best->level)) {
             best = v;
@@ -192,7 +194,7 @@ Voice* allocate_voice(uint8_t note)
     }
 
     best = &g_voices[0];
-    for (int i = 1; i < EPIANO_NUM_VOICES; i++) {
+    for (int i = 1; i < g_voice_limit; i++) {
         if (g_voices[i].age < best->age) {
             best = &g_voices[i];
         }
@@ -417,8 +419,14 @@ void render_voice(Voice& v, float* acc_l, float* acc_r, uint32_t n, float bend)
 
 extern "C" {
 
+void EPianoSynth_SetVoiceLimit(uint32_t voices)
+{
+    g_voice_limit = (voices == 0U) ? 1 : (voices > EPIANO_NUM_VOICES ? EPIANO_NUM_VOICES : (int)voices);
+}
+
 void EPianoSynth_Init(void)
 {
+    g_voice_limit = EPIANO_NUM_VOICES;
     if (!g_table_ready) {
         for (int i = 0; i < EPIANO_TABLE_SIZE; i++) {
             g_sine_table[i] = sinf(EPIANO_TWO_PI * (float)i / (float)EPIANO_TABLE_SIZE);

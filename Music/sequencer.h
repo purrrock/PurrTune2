@@ -32,6 +32,8 @@ extern "C" {
 #define SEQ_VELOCITY_LOUD             100U  /* strong beats, accents, forte */
 #define SEQ_ARPEGGIO_LOUD_VELOCITY    80U   /* a loud arpeggio is three notes on top of each other */
 #define SEQ_ARPEGGIO_VELOCITY_DROP    12U   /* upper chord tones are softer */
+#define SEQ_VIOLIN_VELOCITY_SOFT      76U   /* the violin has a narrower range: the bow of 64 is weak */
+#define SEQ_VIOLIN_VELOCITY_LOUD      92U
 #define SEQ_NOTE_GAP_MS               20U   /* silence at the end of each note */
 #define SEQ_STACCATO_PERCENT          65U   /* sounding part of a staccato note */
 #define SEQ_ARPEGGIO_SPACING_PERCENT  50U   /* between chord tones, % of the step */
@@ -93,6 +95,12 @@ typedef struct
   /* The arpeggio of a bar starts: called once per bar, before its first note_on. notes[] are the different tones
    * of the figure, steps is the spacing of the notes (one line in the log instead of up to eight). */
   void (*arpeggio_start)(void *ctx, const Sequencer_ArpeggioInfo *info);
+  /* The second melody instrument: if violin_on is set, the melody of a COMPOSER_LEAD_VIOLIN bar goes to these
+   * instead of note_on / note_on_part. It does not use the voices of the voice manager. */
+  void (*violin_on)(void *ctx, uint8_t note, uint8_t velocity);
+  void (*violin_off)(void *ctx, uint8_t note);
+  /* A drum hit (General MIDI note); called from the context of Sequencer_Update. There is no note off. */
+  void (*drum_on)(void *ctx, uint8_t note, uint8_t velocity);
 } Sequencer_Sink;
 
 /* Where the bars come from. Fills `bar` (the melody events, the info of the bar and its chords) and returns 1, or 0
@@ -117,6 +125,9 @@ void Sequencer_SetBass(uint8_t enabled);
 
 /* The arpeggio part (ARPEGGIO_DENSITY_*), the same way: for the bars of the composer itself, off by default. */
 void Sequencer_SetArpeggio(uint8_t density);
+
+/* The drum part, the same way: for the bars of the composer itself, off by default. */
+void Sequencer_SetDrums(uint8_t enabled);
 
 /* Bars of silence played because the source had no bar ready */
 uint32_t Sequencer_GetUnderruns(void);

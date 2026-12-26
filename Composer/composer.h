@@ -18,8 +18,13 @@ extern "C" {
 #define COMPOSER_SEED           0x50555252U  /* any non-zero value */
 #define COMPOSER_OCTAVE_SHIFT   0U           /* 0: A3-A5, 1: A4-A6 (in MIDI: +12 per step) */
 #define COMPOSER_MAX_EVENTS     8U           /* per bar */
+#define COMPOSER_PAUSE_STRETCH  50U          /* step length of the pause bar, %: 16 steps = 1.2 s */
 
 #define COMPOSER_NONE           0xFFU        /* no part, bar or chord */
+
+/* Who plays the melody of a composition */
+#define COMPOSER_LEAD_EPIANO    0U
+#define COMPOSER_LEAD_VIOLIN    1U
 
 typedef enum
 {
@@ -38,6 +43,8 @@ typedef struct
   uint8_t bar;           /* 0..3 in the part, COMPOSER_NONE outside normal bars */
   uint8_t chord;         /* 0 Am, 1 F, 2 Dm, 3 E, COMPOSER_NONE if there is none */
   uint8_t tempo;         /* step length, % of RHYTHM_STEP_MS, at the start of the bar */
+  uint8_t lead;          /* COMPOSER_LEAD_*, the same for the whole composition */
+  uint8_t style;         /* number that picks the drum groove, the same for the whole composition */
 } Composer_BarInfo;
 
 void Composer_Init(uint32_t seed);

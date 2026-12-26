@@ -52,6 +52,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Composer/arpeggio.c
     Composer/balance.c
     Composer/motif.c
+    Composer/drums.c
     Music/rhythm.c
     Music/sequencer.c
     Music/music_clock.c
@@ -95,11 +96,20 @@ set(PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK 2 CACHE STRING "New E-Piano notes per bl
 set(PURRTUNE_EPIANO_VOICES 8)
 set(PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK 0)
 
-# The violin and the drums are built into the adapter only for their test sources: the normal builds are
-# E-Piano only
+# The composer (source 2): the violin leads some of the compositions, and the drums play. 0 switches them off.
+set(PURRTUNE_LEAD_VIOLIN 1 CACHE STRING "Violin as the lead of some compositions: 0 off, 1 on")
+set(PURRTUNE_DRUM_PART 1 CACHE STRING "Drum part: 0 off, 1 on")
+
+# The violin and the drums are built into the adapter only for the sources that play them
 set(PURRTUNE_VIOLIN 0)
 set(PURRTUNE_DRUMS 0)
-if(PURRTUNE_AUDIO_SOURCE EQUAL 4)
+if(PURRTUNE_AUDIO_SOURCE EQUAL 2)
+    set(PURRTUNE_VIOLIN 1)
+    set(PURRTUNE_DRUMS 1)
+    # as measured with the ensemble (Logs/G3.log)
+    set(PURRTUNE_EPIANO_NOTE_ON_PER_BLOCK ${PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK})
+    target_sources(${CMAKE_PROJECT_NAME} PRIVATE Synth/Violin/violin_synth.cpp Synth/Drums/drum_synth.c)
+elseif(PURRTUNE_AUDIO_SOURCE EQUAL 4)
     set(PURRTUNE_VIOLIN 1)
     target_sources(${CMAKE_PROJECT_NAME} PRIVATE Music/test_violin.c Synth/Violin/violin_synth.cpp)
 elseif(PURRTUNE_AUDIO_SOURCE EQUAL 5)
@@ -148,6 +158,8 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     LIVE_PLAYER_HARMONY=${PURRTUNE_HARMONY}
     LIVE_PLAYER_BASS=${PURRTUNE_BASS}
     LIVE_PLAYER_ARPEGGIO=${PURRTUNE_ARPEGGIO}
+    LIVE_PLAYER_VIOLIN=${PURRTUNE_LEAD_VIOLIN}
+    LIVE_PLAYER_DRUMS=${PURRTUNE_DRUM_PART}
 )
 
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno

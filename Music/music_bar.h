@@ -11,6 +11,7 @@
 #include "arpeggio.h"
 #include "bass.h"
 #include "composer.h"
+#include "drums.h"
 #include "harmony.h"
 #include "music_event.h"
 
@@ -29,6 +30,8 @@ typedef struct
   uint8_t bass_count;                        /* 0: none */
   Arpeggio_Event arpeggio[ARPEGGIO_MAX_EVENTS]; /* the high chord tones of the bar */
   uint8_t arpeggio_count;                    /* 0: none */
+  Drum_Event drums[DRUMS_MAX_EVENTS];        /* the drum hits of the bar */
+  uint8_t drum_count;                        /* 0: none */
 } Music_Bar;
 
 #ifdef __cplusplus

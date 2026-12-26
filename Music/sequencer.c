@@ -44,6 +44,9 @@ static Sequencer_BarSource bar_source;   /* NULL: the composer */
 static uint8_t harmony_enabled;          /* for the bars of the composer itself */
 static uint8_t bass_enabled;
 static uint8_t arpeggio_density;
+static uint8_t drums_enabled;            /* for the bars of the composer itself */
+static uint8_t drum_next;                /* next drum hit of the bar */
+static uint8_t on_violin;                /* the notes of the current event are played by the violin */
 static uint32_t underruns;
 
 /* The other parts (harmony, bass, arpeggio) have their own events on the 1/16 grid of the bar */
@@ -86,6 +89,9 @@ static uint8_t SilentBar(Music_Bar *out)
   out->harmony_count = 0U;
   out->bass_count = 0U;
   out->arpeggio_count = 0U;
+  out->drum_count = 0U;
+  out->info.lead = COMPOSER_LEAD_EPIANO;
+  out->info.style = 0U;
   out->info.kind = COMPOSER_BAR_PAUSE;
   out->info.composition = 0U;
   out->info.part = COMPOSER_NONE;
@@ -106,6 +112,15 @@ static uint8_t NextBar(Music_Bar *out)
     out->bass_count = (bass_enabled != 0U) ? Bass_PlanBar(&out->info, out->bass) : 0U;
     out->arpeggio_count = Arpeggio_PlanBar(&out->info, arpeggio_density, out->arpeggio);
     out->arpeggio_count = Arpeggio_AvoidMelody(out->arpeggio, out->arpeggio_count, out->events, out->count);
+    out->drum_count = (drums_enabled != 0U) ? Drums_PlanBar(&out->info, out->drums) : 0U;
+    if (sink.violin_on == NULL)
+    {
+      out->info.lead = COMPOSER_LEAD_EPIANO;
+    }
+    else if (out->info.lead == COMPOSER_LEAD_VIOLIN)
+    {
+      out->arpeggio_count = 0U;  /* four E-Piano voices: bass and triad */
+    }
     Balance_Apply(out);
     return out->count;
   }
@@ -151,6 +166,12 @@ static void StartNote(uint8_t index)
   }
   /* The notes of an event belong to the melody part. A note that does not fit
    * into the voice budget is dropped here, so the engine never has to steal. */
+  if (on_violin != 0U)
+  {
+    sounding |= (uint8_t)(1U << index);
+    sink.violin_on(sink.ctx, notes[index], level);
+    return;
+  }
   if (VoiceMgr_NoteOn(VOICE_PART_MELODY, notes[index]) == 0U)
   {
     return;
@@ -165,8 +186,18 @@ static void ReleaseAll(void)
   {
     if (((sounding >> i) & 1U) != 0U)
     {
-      (void)VoiceMgr_NoteOff(VOICE_PART_MELODY, notes[i]);
-      EmitNoteOff(SEQ_PART_MELODY, notes[i]);
+      if (on_violin != 0U)
+      {
+        if (sink.violin_off != NULL)
+        {
+          sink.violin_off(sink.ctx, notes[i]);
+        }
+      }
+      else
+      {
+        (void)VoiceMgr_NoteOff(VOICE_PART_MELODY, notes[i]);
+        EmitNoteOff(SEQ_PART_MELODY, notes[i]);
+      }
     }
   }
   sounding = 0U;
@@ -293,6 +324,10 @@ void Sequencer_Init(uint32_t seed, const Sequencer_Sink *new_sink)
   bass_enabled = 0U;
   arpeggio_density = ARPEGGIO_DENSITY_OFF;
   part_step_ms = 0U;
+  drums_enabled = 0U;
+  drum_next = 0U;
+  on_violin = 0U;
+  bar.drum_count = 0U;
   for (uint8_t i = 0U; i < PART_COUNT; i++)
   {
     parts[i].sounding = 0U;
@@ -315,6 +350,11 @@ void Sequencer_SetBass(uint8_t enabled)
 void Sequencer_SetArpeggio(uint8_t density)
 {
   arpeggio_density = density;
+}
+
+void Sequencer_SetDrums(uint8_t enabled)
+{
+  drums_enabled = (enabled != 0U) ? 1U : 0U;
 }
 
 void Sequencer_SetHarmony(uint8_t enabled)
@@ -370,6 +410,7 @@ static void StepMelody(uint32_t time, uint8_t step)
     event_index = 0U;
     bar_number++;
     bar_step = 0U;
+    drum_next = 0U;
     for (uint8_t i = 0U; i < PART_COUNT; i++)
     {
       parts[i].next = 0U;
@@ -400,6 +441,7 @@ static void StepMelody(uint32_t time, uint8_t step)
   uint32_t length = event->steps * step_ms;
 
   ReleaseAll();  /* a late tick must never leave the previous note hanging */
+  on_violin = ((bar.info.lead == COMPOSER_LEAD_VIOLIN) && (sink.violin_on != NULL)) ? 1U : 0U;
 
   steps_left = event->steps;
   event_start_time = time;
@@ -423,6 +465,11 @@ static void StepMelody(uint32_t time, uint8_t step)
         velocity = SEQ_ARPEGGIO_LOUD_VELOCITY;
       }
     }
+  }
+
+  if ((on_violin != 0U) && (note_count > 0U))
+  {
+    velocity = loud ? SEQ_VIOLIN_VELOCITY_LOUD : SEQ_VIOLIN_VELOCITY_SOFT;
   }
 
   if (sink.event_start != NULL)
@@ -459,6 +506,15 @@ static void StepEvent(uint32_t time, uint8_t step)
   StartPart(&parts[PART_HARMONY], bar.harmony, bar.harmony_count, time, step, part_step_ms);
   StartPart(&parts[PART_BASS], bar.bass, bar.bass_count, time, step, part_step_ms);
   StartPart(&parts[PART_ARPEGGIO], bar.arpeggio, bar.arpeggio_count, time, step, part_step_ms);
+  while ((drum_next < bar.drum_count) && (bar.drums[drum_next].at_step <= bar_step))
+  {
+    const Drum_Event *hit = &bar.drums[drum_next++];
+
+    if (sink.drum_on != NULL)
+    {
+      sink.drum_on(sink.ctx, hit->note, hit->velocity);
+    }
+  }
   bar_step++;
 }
 

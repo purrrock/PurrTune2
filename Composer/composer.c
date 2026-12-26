@@ -139,14 +139,26 @@ static uint8_t long_ending;
 static uint8_t part;             /* 0..3 = A A B A */
 static uint8_t bar;              /* 0..3 */
 static uint8_t tail;             /* 1, 2: long ending, 3: pause */
-static uint8_t pause_left;       /* bars of silence still to play */
 static uint8_t tempo_pct;        /* step length of this composition, % */
 static uint8_t cur_stretch;      /* step length for the next events, % */
 static uint8_t dynamics;         /* MUSIC_PIANO / MUSIC_FORTE for the next events */
 static uint8_t no_leading_tone;  /* 1: no G# in this bar, so a question can end on E, B or D */
 static int8_t last;              /* previous note */
 static uint32_t composition;     /* number of the running composition, from 1 */
+static uint32_t base_seed;       /* for the choices that must not disturb rng */
 static Composer_BarInfo bar_info;
+
+/* A number that depends only on the seed and the composition: the choice of
+   the instrument and of the groove does not change the notes of a seed */
+static uint32_t Mix(uint32_t value)
+{
+  value ^= value >> 16;
+  value *= 0x7FEB352DU;
+  value ^= value >> 15;
+  value *= 0x846CA68BU;
+  value ^= value >> 16;
+  return value;
+}
 
 static void SetBarInfo(Composer_BarKind kind, uint8_t chord)
 {
@@ -156,6 +168,10 @@ static void SetBarInfo(Composer_BarKind kind, uint8_t chord)
   bar_info.bar = (kind == COMPOSER_BAR_NORMAL) ? bar : COMPOSER_NONE;
   bar_info.chord = chord;
   bar_info.tempo = (kind == COMPOSER_BAR_PAUSE) ? 100U : cur_stretch;
+
+  uint32_t choice = Mix(base_seed + composition * 0x9E3779B9U);
+  bar_info.lead = (kind == COMPOSER_BAR_PAUSE) ? COMPOSER_LEAD_EPIANO : (uint8_t)(choice & 1U);
+  bar_info.style = (uint8_t)(choice >> 8);
 }
 
 /* xorshift32 */
@@ -214,7 +230,7 @@ static int8_t NearestTonic(void)
 
 static void StartPause(void)
 {
-  pause_left = (uint8_t)(2U + Random(3U));  /* 2..4 bars */
+  (void)Random(3U);  /* was the length of the pause; kept so that a seed plays the same notes */
   tail = 3U;
 }
 
@@ -554,10 +570,10 @@ static void NewComposition(void)
 void Composer_Init(uint32_t seed)
 {
   rng = (seed != 0U) ? seed : 1U;  /* xorshift must not start from 0 */
+  base_seed = rng;
   part = 0U;
   bar = 0U;
   tail = 0U;
-  pause_left = 0U;
   tempo_pct = 100U;
   cur_stretch = 100U;
   dynamics = 0U;
@@ -626,16 +642,13 @@ uint8_t Composer_NextBar(Music_Event *events)
     return count;
   }
 
-  /* A pause of a few bars between two compositions */
+  /* A short pause between two compositions: one bar at double speed */
   if (tail == 3U)
   {
+    cur_stretch = COMPOSER_PAUSE_STRETCH;
     AddEvent(events, &count, -1, 16U, MUSIC_PAUSE);
     SetBarInfo(COMPOSER_BAR_PAUSE, COMPOSER_NONE);
-    pause_left--;
-    if (pause_left == 0U)
-    {
-      tail = 0U;
-    }
+    tail = 0U;
     return count;
   }
 

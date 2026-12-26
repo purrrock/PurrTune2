@@ -22,12 +22,18 @@ static volatile uint32_t bars_produced;
 static uint8_t harmony_enabled = LIVE_PLAYER_HARMONY;
 static uint8_t bass_enabled = LIVE_PLAYER_BASS;
 static uint8_t arpeggio_density = LIVE_PLAYER_ARPEGGIO;
+static uint8_t violin_enabled = LIVE_PLAYER_VIOLIN;
+static uint8_t drums_enabled = LIVE_PLAYER_DRUMS;
 
 static void OnBar(void *ctx, uint32_t bar, const Composer_BarInfo *info)
 {
   const Sequencer_Sink *log = SeqLog_GetSink();
 
   (void)ctx;
+  if ((engine.set_lead != NULL) && (info->kind != COMPOSER_BAR_PAUSE))
+  {
+    engine.set_lead((info->lead == COMPOSER_LEAD_VIOLIN) ? 1U : 0U);
+  }
   log->bar_start(log->ctx, bar, info);
 }
 
@@ -75,11 +81,36 @@ static void OnNoteOff(void *ctx, uint8_t note)
   engine.note_off(note);
 }
 
-static const Sequencer_Sink sink = { OnBar, OnEvent, OnNoteOn, OnNoteOff, NULL, OnHarmony, NULL, NULL, OnBass, OnArpeggio };
+static void OnViolinOn(void *ctx, uint8_t note, uint8_t velocity)
+{
+  (void)ctx;
+  engine.violin_on(note, velocity);
+}
+
+static void OnViolinOff(void *ctx, uint8_t note)
+{
+  (void)ctx;
+  engine.violin_off(note);
+}
+
+static void OnDrum(void *ctx, uint8_t note, uint8_t velocity)
+{
+  (void)ctx;
+  engine.drum_on(note, velocity);
+}
+
+static Sequencer_Sink sink = { .bar_start = OnBar, .event_start = OnEvent, .note_on = OnNoteOn, .note_off = OnNoteOff,
+                               .harmony_start = OnHarmony, .bass_start = OnBass, .arpeggio_start = OnArpeggio };
 
 void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *new_engine)
 {
   engine = *new_engine;
+  const uint8_t has_violin = (engine.violin_on != NULL) && (engine.violin_off != NULL);
+  sink.violin_on = has_violin ? OnViolinOn : NULL;
+  sink.violin_off = has_violin ? OnViolinOff : NULL;
+  sink.drum_on = (engine.drum_on != NULL) ? OnDrum : NULL;
+  violin_enabled = LIVE_PLAYER_VIOLIN;
+  drums_enabled = LIVE_PLAYER_DRUMS;
   BarQueue_Init();
   SeqLog_Init();
   MusicClock_Init(&clock_state);
@@ -106,6 +137,16 @@ void LivePlayer_SetArpeggio(uint8_t density)
   arpeggio_density = density;
 }
 
+void LivePlayer_SetViolin(uint8_t enabled)
+{
+  violin_enabled = (enabled != 0U) ? 1U : 0U;
+}
+
+void LivePlayer_SetDrums(uint8_t enabled)
+{
+  drums_enabled = (enabled != 0U) ? 1U : 0U;
+}
+
 void LivePlayer_Produce(void)
 {
   static Music_Bar bar;   /* the producer works in one context; this keeps ~130 bytes off the stack */
@@ -118,6 +159,15 @@ void LivePlayer_Produce(void)
     bar.bass_count = (bass_enabled != 0U) ? Bass_PlanBar(&bar.info, bar.bass) : 0U;
     bar.arpeggio_count = Arpeggio_PlanBar(&bar.info, arpeggio_density, bar.arpeggio);
     bar.arpeggio_count = Arpeggio_AvoidMelody(bar.arpeggio, bar.arpeggio_count, bar.events, bar.count);
+    bar.drum_count = ((drums_enabled != 0U) && (engine.drum_on != NULL)) ? Drums_PlanBar(&bar.info, bar.drums) : 0U;
+    if ((violin_enabled == 0U) || (sink.violin_on == NULL))
+    {
+      bar.info.lead = COMPOSER_LEAD_EPIANO;
+    }
+    else if (bar.info.lead == COMPOSER_LEAD_VIOLIN)
+    {
+      bar.arpeggio_count = 0U;  /* the E-Piano has four voices under the violin: bass and triad */
+    }
     Balance_Apply(&bar);
     if (BarQueue_Push(&bar) == 0U)
     {

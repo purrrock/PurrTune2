@@ -223,7 +223,7 @@ void test_seq_log() {
     CollectBar(&direct, 7, &bi);
     ev.note = 69;
     CollectEvent(&direct, &ei);
-    const Sequencer_Sink out{CollectBar, CollectEvent, nullptr, nullptr, &replay, CollectHarmony, nullptr, nullptr, CollectBass, nullptr};
+    const Sequencer_Sink out{CollectBar, CollectEvent, nullptr, nullptr, &replay, CollectHarmony, nullptr, nullptr, CollectBass, nullptr, nullptr, nullptr, nullptr};
     Sequencer_HarmonyInfo hi{};
     hi.time = 12450; hi.bar = 7; hi.step = 0; hi.step_ms = 150; hi.velocity = 40; hi.steps = 16; hi.note_count = 3;
     hi.notes[0] = 45; hi.notes[1] = 48; hi.notes[2] = 53;
@@ -244,7 +244,7 @@ void test_seq_log() {
     for (unsigned i = 0; i < SEQ_LOG_SLOTS + 5; ++i) sink->event_start(nullptr, &ei);
     CHECK(SeqLog_GetDropped() == 5);
     LogCollector rep2;
-    const Sequencer_Sink out2{CollectBar, CollectEvent, nullptr, nullptr, &rep2, CollectHarmony, nullptr, nullptr, CollectBass, nullptr};
+    const Sequencer_Sink out2{CollectBar, CollectEvent, nullptr, nullptr, &rep2, CollectHarmony, nullptr, nullptr, CollectBass, nullptr, nullptr, nullptr, nullptr};
     CHECK(SeqLog_Drain(&out2) == SEQ_LOG_SLOTS);
     for (unsigned i = 0; i < SEQ_LOG_SLOTS; ++i) sink->event_start(nullptr, &ei);   // после выборки места снова есть
     CHECK(SeqLog_GetDropped() == 5);
@@ -275,7 +275,7 @@ void test_seq_log_threads() {
         Ctx *x = static_cast<Ctx *>(c);
         if (info->time != (uint32_t)*x->expected || info->event->note != (*x->expected & 0x7F)) *x->bad = true;
         ++*x->expected;
-    }, nullptr, nullptr, &ctx, nullptr, nullptr, nullptr, nullptr, nullptr};
+    }, nullptr, nullptr, &ctx, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
     while (expected < kCount) {
         if (SeqLog_Drain(&out) == 0) std::this_thread::yield();
     }
@@ -367,7 +367,7 @@ constexpr uint32_t kSeed = COMPOSER_SEED;
 Trace RunDirect(uint32_t seconds) {
     Trace t;
     g_trace = &t;
-    const Sequencer_Sink sink{nullptr, TEvent, TSOn, TSOff, nullptr, THarmony, nullptr, nullptr, TBass, nullptr};
+    const Sequencer_Sink sink{nullptr, TEvent, TSOn, TSOff, nullptr, THarmony, nullptr, nullptr, TBass, nullptr, nullptr, nullptr, nullptr};
     Sequencer_Init(kSeed, &sink);
     Sequencer_SetHarmony(1);
     Sequencer_SetBass(1);
@@ -386,14 +386,14 @@ Trace RunDirect(uint32_t seconds) {
 Trace RunLive(uint32_t seconds, uint32_t block = 128) {
     Trace t;
     g_trace = &t;
-    const LivePlayer_Engine engine{TOn, TOff, nullptr};
+    const LivePlayer_Engine engine{TOn, TOff, nullptr, nullptr, nullptr, nullptr, nullptr};
     LivePlayer_Init(kSeed, &engine);
     LivePlayer_Produce();
     LivePlayer_Start();
     const uint32_t blocks = (uint32_t)((uint64_t)seconds * 48000 / block);
     MusicClock shadow;                                   // те же часы, чтобы знать время блока
     MusicClock_Init(&shadow);
-    const Sequencer_Sink log_sink{nullptr, TEvent, nullptr, nullptr, nullptr, THarmony, nullptr, nullptr, TBass, nullptr};
+    const Sequencer_Sink log_sink{nullptr, TEvent, nullptr, nullptr, nullptr, THarmony, nullptr, nullptr, TBass, nullptr, nullptr, nullptr, nullptr};
     for (uint32_t b = 0; b < blocks; ++b) {
         LivePlayer_Produce();
         t.now_ms = shadow.ms;
@@ -488,7 +488,7 @@ void test_tempo_30_minutes() {
 void test_underrun() {
     Trace t;
     g_trace = &t;
-    const LivePlayer_Engine engine{TOn, TOff, nullptr};
+    const LivePlayer_Engine engine{TOn, TOff, nullptr, nullptr, nullptr, nullptr, nullptr};
     LivePlayer_Init(kSeed, &engine);
     LivePlayer_Start();                                  // очередь не наполнена
     const uint32_t bar_frames = 16 * 150 * 48;           // такт тишины: 16 шагов по 150 мс
@@ -500,7 +500,8 @@ void test_underrun() {
     CHECK(t.notes.empty());                              // тишина
     uint32_t silent_events = 0;
     const Sequencer_Sink count_sink{nullptr, [](void *c, const Sequencer_EventInfo *) { ++*static_cast<uint32_t *>(c); },
-                                    nullptr, nullptr, &silent_events, nullptr, nullptr, nullptr, nullptr, nullptr};
+                                    nullptr, nullptr, &silent_events, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                    nullptr, nullptr, nullptr};
     LivePlayer_DrainLog(&count_sink);
     CHECK(silent_events == 4);
     for (frames = 0; frames < 20 * 48000; frames += 128) {
@@ -521,7 +522,7 @@ void SynOff(uint8_t n) { Synth_NoteOff(n); }
 void SynAll() { Synth_AllNotesOff(); }
 
 void test_with_synth() {
-    const LivePlayer_Engine engine{SynOn, SynOff, SynAll};
+    const LivePlayer_Engine engine{SynOn, SynOff, SynAll, nullptr, nullptr, nullptr, nullptr};
     Synth_Init();
     LivePlayer_Init(kSeed, &engine);
     LivePlayer_Produce();
@@ -561,7 +562,7 @@ void test_with_synth() {
 // Запас по громкости: все три партии (мелодия, аккорды, бас) на десяти разных сочинениях по 5 минут остаются
 // ниже порога лимитера (0,6 шкалы): его искажения не слышны, события не теряются.
 void test_level_headroom() {
-    const LivePlayer_Engine engine{SynOn, SynOff, SynAll};
+    const LivePlayer_Engine engine{SynOn, SynOff, SynAll, nullptr, nullptr, nullptr, nullptr};
     int worst = 0;
     for (uint32_t seed : {1u, 2u, 3u, 7u, 42u, 12345u, 99999u, 0xdeadbeefu, 0x50555252u, 1000003u}) {
         Synth_Init();

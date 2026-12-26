@@ -31,6 +31,8 @@ char published[8192];
 uint8_t harmony = 1;
 uint8_t bass = 1;
 uint8_t arpeggio = 2;
+uint8_t violin = 1;
+uint8_t drums = 1;
 uint8_t volume = SYNTH_DEFAULT_VOLUME;
 int started = 0;
 
@@ -103,13 +105,16 @@ void OnArpeggio(void *ctx, const Sequencer_ArpeggioInfo *info)
 const Sequencer_Sink log_sink = {
     OnBar, OnEvent, nullptr, nullptr, nullptr, OnHarmony, nullptr, nullptr, OnBass, OnArpeggio};
 
-const LivePlayer_Engine engine = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
+const LivePlayer_Engine engine = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff, Synth_ViolinNoteOn,
+                                  Synth_ViolinNoteOff, Synth_DrumNoteOn, Synth_SetViolinLead};
 
 void ApplyParts()
 {
     LivePlayer_SetHarmony(harmony);
     LivePlayer_SetBass(bass);
     LivePlayer_SetArpeggio(arpeggio);
+    LivePlayer_SetViolin(violin);
+    LivePlayer_SetDrums(drums);
     Synth_SetVolume(volume);
 }
 
@@ -158,6 +163,25 @@ void purr_set_arpeggio(int density)
     if (started)
     {
         LivePlayer_SetArpeggio(arpeggio);
+    }
+}
+
+/* 0 or 1; heard from the bars composed from now on; kept over purr_init */
+void purr_set_violin(int on)
+{
+    violin = (on != 0) ? 1u : 0u;
+    if (started)
+    {
+        LivePlayer_SetViolin(violin);
+    }
+}
+
+void purr_set_drums(int on)
+{
+    drums = (on != 0) ? 1u : 0u;
+    if (started)
+    {
+        LivePlayer_SetDrums(drums);
     }
 }
 

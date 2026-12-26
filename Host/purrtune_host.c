@@ -32,6 +32,8 @@ typedef struct
     int harmony;
     int bass;
     int arpeggio;
+    int violin;
+    int drums;
     MidiWriter *midi;
     int stopped;
     uint32_t stop_time;
@@ -132,6 +134,35 @@ static void OnNoteOff(void *ctx, uint8_t part, uint8_t note)
     }
 }
 
+/* The violin is on channel 4, the drums on channel 9 (the drum channel of General MIDI) */
+static void OnViolinOn(void *ctx, uint8_t note, uint8_t velocity)
+{
+    Context *c = (Context *)ctx;
+
+    if (!c->stopped && c->midi != NULL) {
+        Midi_NoteOn(c->midi, now_ms, 4u, note, velocity);
+    }
+}
+
+static void OnViolinOff(void *ctx, uint8_t note)
+{
+    Context *c = (Context *)ctx;
+
+    if (c->midi != NULL) {
+        Midi_NoteOff(c->midi, now_ms, 4u, note);
+    }
+}
+
+static void OnDrum(void *ctx, uint8_t note, uint8_t velocity)
+{
+    Context *c = (Context *)ctx;
+
+    if (!c->stopped && c->midi != NULL) {
+        Midi_NoteOn(c->midi, now_ms, 9u, note, velocity);
+        Midi_NoteOff(c->midi, now_ms + 50u, 9u, note);
+    }
+}
+
 static void OnHarmony(void *ctx, const Sequencer_HarmonyInfo *info)
 {
     Context *c = (Context *)ctx;
@@ -188,7 +219,7 @@ static void SleepOneMs(void)
 static void Usage(const char *program)
 {
     fprintf(stderr,
-            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony] [--no-bass] [--arpeggio 0|1|2]\n"
+            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony] [--no-bass] [--arpeggio 0|1|2] [--no-violin] [--no-drums]\n"
             "  --seed N     composer seed, decimal or 0x..., default 0x%08X\n"
             "  --bars N     number of bars to play, default 64\n"
             "  --midi FILE  write a Standard MIDI File (1 tick = 1 ms)\n"
@@ -197,7 +228,9 @@ static void Usage(const char *program)
             "  --realtime   run at real speed instead of as fast as possible\n"
             "  --no-harmony no chords under the melody (by default they are played)\n"
             "  --no-bass    no bass line (by default it is played)\n"
-            "  --arpeggio N arpeggio density: 0 off, 1 sparse, 2 normal (default)\n",
+            "  --arpeggio N arpeggio density: 0 off, 1 sparse, 2 normal (default)\n"
+            "  --no-violin  the E-Piano leads every composition\n"
+            "  --no-drums   no drum part\n",
             program, (unsigned)COMPOSER_SEED);
 }
 
@@ -212,6 +245,8 @@ int main(int argc, char **argv)
     context.harmony = 1;
     context.bass = 1;
     context.arpeggio = 2;
+    context.violin = 1;
+    context.drums = 1;
     context.max_bars = 64;
 
     for (int i = 1; i < argc; i++) {
@@ -229,6 +264,10 @@ int main(int argc, char **argv)
             context.bass = 0;
         } else if ((strcmp(argv[i], "--arpeggio") == 0) && (i + 1 < argc)) {
             context.arpeggio = (int)strtoul(argv[++i], NULL, 0);
+        } else if (strcmp(argv[i], "--no-violin") == 0) {
+            context.violin = 0;
+        } else if (strcmp(argv[i], "--no-drums") == 0) {
+            context.drums = 0;
         } else if (strcmp(argv[i], "--quiet") == 0) {
             context.quiet = 1;
         } else if (strcmp(argv[i], "--realtime") == 0) {
@@ -246,7 +285,12 @@ int main(int argc, char **argv)
         }
     }
 
-    Sequencer_Sink sink = {OnBar, OnEvent, NULL, NULL, &context, OnHarmony, OnNoteOn, OnNoteOff, OnBass, OnArpeggio};
+    Sequencer_Sink sink = {OnBar, OnEvent, NULL, NULL, &context, OnHarmony, OnNoteOn, OnNoteOff, OnBass, OnArpeggio,
+                           NULL, NULL, OnDrum};
+    if (context.violin) {
+        sink.violin_on = OnViolinOn;
+        sink.violin_off = OnViolinOff;
+    }
 
     if (!context.quiet) {
         printf("PurrTune2 host, seed 0x%08lX, %lu bars\n", (unsigned long)seed,
@@ -256,6 +300,7 @@ int main(int argc, char **argv)
     Sequencer_SetHarmony((uint8_t)context.harmony);
     Sequencer_SetBass((uint8_t)context.bass);
     Sequencer_SetArpeggio((uint8_t)context.arpeggio);
+    Sequencer_SetDrums((uint8_t)context.drums);
     Sequencer_Start(0);
 
     while (!context.stopped) {

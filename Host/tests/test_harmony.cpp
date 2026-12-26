@@ -198,7 +198,7 @@ void ROff(void *, uint8_t part, uint8_t n) {
 Rec Play(bool harmony, uint32_t seconds, int harmony_budget = -1, uint32_t stride = 1) {
     Rec r;
     g_rec = &r;
-    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff, RBass, nullptr};
+    const Sequencer_Sink sink{RBar, REvent, nullptr, nullptr, nullptr, RHarmony, ROn, ROff, RBass, nullptr, nullptr, nullptr, nullptr};
     Sequencer_Init(kSeed, &sink);
     Sequencer_SetHarmony(harmony ? 1 : 0);
     if (harmony_budget >= 0) CHECK(VoiceMgr_SetBudget(VOICE_PART_HARMONY, (uint8_t)harmony_budget) == 1);

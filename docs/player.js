@@ -69,7 +69,7 @@
       '<header class="mast">' +
       '<div class="mark" aria-hidden="true">PT</div>' +
       "<div><h1>PurrTune 2</h1>" +
-      '<p class="lede">Автономный композитор играет без конца: мелодия, аккорды, бас и арпеджио на электропиано. ' +
+      '<p class="lede">Автономный композитор играет без конца: мелодию в каждой пьесе ведёт электропиано или скрипка, им аккомпанируют аккорды, бас, арпеджио и ударные. ' +
       "В браузере работает тот же код, что и на плате — через WebAssembly.</p></div></header>" +
       '<section class="now" aria-live="polite">' +
       '<canvas class="wave" id="purr-wave" width="640" height="160"></canvas>' +
@@ -87,6 +87,8 @@
       '<button type="button" class="ghost" id="purr-new">Другой</button>' +
       '<label class="check"><input id="purr-harm" type="checkbox" checked>Гармония</label>' +
       '<label class="check"><input id="purr-bass" type="checkbox" checked>Бас</label>' +
+      '<label class="check"><input id="purr-violin" type="checkbox" checked>Скрипка</label>' +
+      '<label class="check"><input id="purr-drums" type="checkbox" checked>Ударные</label>' +
       '<label class="arp"><span>Арпеджио</span><select id="purr-arp" aria-label="Арпеджио">' +
       '<option value="0">нет</option><option value="1">редко</option><option value="2" selected>обычно</option>' +
       "</select></label></div>" +
@@ -131,6 +133,8 @@
     const harm = root.querySelector("#purr-harm");
     const bass = root.querySelector("#purr-bass");
     const arp = root.querySelector("#purr-arp");
+    const violin = root.querySelector("#purr-violin");
+    const drums = root.querySelector("#purr-drums");
 
     const state = {
       mod: null,
@@ -269,6 +273,8 @@
         setStatus("Seed — это шестнадцатеричное число до 8 знаков", true);
         return false;
       }
+      state.mod._purr_set_violin(violin.checked ? 1 : 0);
+      state.mod._purr_set_drums(drums.checked ? 1 : 0);
       state.mod._purr_init(opt.seed, opt.harmony, opt.bass, opt.arp, opt.volume);
       logEl.textContent = "";
       chordEl.textContent = "—";
@@ -388,6 +394,13 @@
     });
     arp.addEventListener("change", function () {
       if (state.mod) state.mod._purr_set_arpeggio(Number(arp.value));
+    });
+
+    violin.addEventListener("change", function () {
+      if (state.mod) state.mod._purr_set_violin(violin.checked ? 1 : 0);
+    });
+    drums.addEventListener("change", function () {
+      if (state.mod) state.mod._purr_set_drums(drums.checked ? 1 : 0);
     });
 
     root.querySelector("#purr-apply").addEventListener("click", function () {

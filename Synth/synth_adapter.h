@@ -44,6 +44,9 @@ extern "C" {
 #define SYNTH_VIOLIN_ENABLE  0
 #endif
 /* Level of the violin in the mix: about the loudness of the E-Piano melody at SYNTH_DEFAULT_VOLUME */
+#ifndef SYNTH_VIOLIN_EPIANO_VOICES
+#define SYNTH_VIOLIN_EPIANO_VOICES  4U
+#endif
 #ifndef SYNTH_VIOLIN_LEVEL
 #define SYNTH_VIOLIN_LEVEL  0.36f
 #endif
@@ -94,6 +97,10 @@ void Synth_ViolinNoteOff(uint8_t note);
 
 /* A drum hit (General MIDI note, see drum_synth.h). From the RENDER context only: the drums have no queue. */
 void Synth_DrumNoteOn(uint8_t note, uint8_t velocity);
+
+/* The violin leads (1) or not (0): under the violin the E-Piano takes new notes with SYNTH_VIOLIN_EPIANO_VOICES
+ * voices only, which keeps the block inside the time budget (measured with 4, Logs/G3.log). RENDER context. */
+void Synth_SetViolinLead(uint8_t violin);
 
 /* Release every note (MIDI All Notes Off): the notes fade out with their release, no click */
 void Synth_AllNotesOff(void);

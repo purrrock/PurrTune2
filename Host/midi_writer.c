@@ -189,6 +189,9 @@ int Midi_Save(MidiWriter *writer, const char *path, uint32_t end_ms, const char 
         Put(&track, (uint8_t)(0xC0u | channel));
         Put(&track, MIDI_PROGRAM);
     }
+    PutVlq(&track, 0);  /* channel 4: Violin */
+    Put(&track, 0xC4u);
+    Put(&track, 40u);
 
     for (size_t i = 0; i < writer->count; i++) {
         const MidiEvent *event = &sorted[i];

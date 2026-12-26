@@ -71,6 +71,12 @@ void EPianoSynth_FillStereoBuffer(int16_t *buffer, uint32_t num_frames);
 /** Возвращает количество событий, потерянных из-за переполнения FIFO. */
 uint32_t EPianoSynth_GetDroppedEventCount(void);
 
+/**
+ * PurrTune2: сколько голосов занимать новыми нотами (1..EPIANO_NUM_VOICES). Голоса сверх предела дозвучивают.
+ * Вызывать из контекста рендера. После EPianoSynth_Init предел равен EPIANO_NUM_VOICES.
+ */
+void EPianoSynth_SetVoiceLimit(uint32_t voices);
+
 /** Возвращает количество активных голосов в данный момент. */
 uint32_t EPianoSynth_GetActiveVoiceCount(void);
 

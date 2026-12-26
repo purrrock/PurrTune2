@@ -116,7 +116,7 @@ static void OnArpeggio(void *ctx, const Sequencer_ArpeggioInfo *info)
   atomic_store_explicit(&head, h + 1U, memory_order_release);
 }
 
-static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL, OnHarmony, NULL, NULL, OnBass, OnArpeggio };
+static const Sequencer_Sink producer_sink = { OnBar, OnEvent, NULL, NULL, NULL, OnHarmony, NULL, NULL, OnBass, OnArpeggio, NULL, NULL, NULL };
 
 void SeqLog_Init(void)
 {

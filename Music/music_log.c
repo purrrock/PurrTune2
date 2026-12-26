@@ -50,6 +50,10 @@ size_t MusicLog_FormatBar(char *buffer, size_t size, uint32_t bar, const Compose
       n = snprintf(buffer, size, "--- bar %lu | pause", (unsigned long)bar);
       break;
   }
+  if ((info->kind != COMPOSER_BAR_PAUSE) && (info->lead == COMPOSER_LEAD_VIOLIN) && (n > 0) && ((size_t)n < size))
+  {
+    n += snprintf(buffer + n, size - (size_t)n, " | violin");
+  }
   return (n > 0) ? (size_t)n : 0U;
 }
 

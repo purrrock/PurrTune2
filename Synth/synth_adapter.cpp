@@ -157,6 +157,11 @@ void Synth_DrumNoteOn(uint8_t note, uint8_t velocity)
 #endif
 }
 
+void Synth_SetViolinLead(uint8_t violin)
+{
+  EPianoSynth_SetVoiceLimit((violin != 0U) ? SYNTH_VIOLIN_EPIANO_VOICES : 0xFFFFFFFFU);
+}
+
 void Synth_AllNotesOff(void)
 {
 #if SYNTH_VIOLIN_ENABLE

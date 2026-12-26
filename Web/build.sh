@@ -27,6 +27,7 @@ emcc -O2 -fno-math-errno \
     "$ROOT/Composer/arpeggio.c" \
     "$ROOT/Composer/balance.c" \
     "$ROOT/Composer/motif.c" \
+    "$ROOT/Composer/drums.c" \
     "$ROOT/Music/rhythm.c" \
     "$ROOT/Music/sequencer.c" \
     "$ROOT/Music/voice_manager.c" \
@@ -37,15 +38,22 @@ emcc -O2 -fno-math-errno \
     "$ROOT/Music/live_player.c" \
     "$ROOT/Synth/synth_adapter.cpp" \
     "$ROOT/Synth/PurrMidi/epiano_synth.cpp" \
+    "$ROOT/Synth/Violin/violin_synth.cpp" \
+    "$ROOT/Synth/Drums/drum_synth.c" \
+    -DSYNTH_VIOLIN_ENABLE=1 \
+    -DSYNTH_DRUMS_ENABLE=1 \
+    -DEPIANO_MAX_NOTE_ON_PER_BLOCK=2 \
     -I "$ROOT/Composer" \
     -I "$ROOT/Music" \
     -I "$ROOT/Synth" \
     -I "$ROOT/Synth/PurrMidi" \
+    -I "$ROOT/Synth/Violin" \
+    -I "$ROOT/Synth/Drums" \
     -o "$OUT/purrtune.js" \
     -s MODULARIZE=1 \
     -s EXPORT_NAME=createPurrTune \
     -s ENVIRONMENT=web,node \
-    -s EXPORTED_FUNCTIONS='["_purr_init","_purr_render","_purr_samples","_purr_log_take","_purr_set_harmony","_purr_set_bass","_purr_set_arpeggio","_purr_set_volume","_purr_time_ms","_purr_underruns","_purr_voices","_purr_bars","_purr_dropped"]' \
+    -s EXPORTED_FUNCTIONS='["_purr_init","_purr_render","_purr_samples","_purr_log_take","_purr_set_harmony","_purr_set_bass","_purr_set_arpeggio","_purr_set_volume","_purr_set_violin","_purr_set_drums","_purr_time_ms","_purr_underruns","_purr_voices","_purr_bars","_purr_dropped"]' \
     -s EXPORTED_RUNTIME_METHODS='["UTF8ToString","HEAPF32"]' \
     -s ALLOW_MEMORY_GROWTH=1 \
     -s INITIAL_MEMORY=8388608 \

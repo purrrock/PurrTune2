@@ -40,11 +40,26 @@ extern "C" {
 #define LIVE_PLAYER_ARPEGGIO  2
 #endif
 
+/* The violin leads some of the compositions (needs violin_on of the engine): on by default */
+#ifndef LIVE_PLAYER_VIOLIN
+#define LIVE_PLAYER_VIOLIN  1
+#endif
+
+/* The drum part (needs drum_on of the engine): on by default */
+#ifndef LIVE_PLAYER_DRUMS
+#define LIVE_PLAYER_DRUMS  1
+#endif
+
 typedef struct
 {
   void (*note_on)(uint8_t note, uint8_t velocity);
   void (*note_off)(uint8_t note);
   void (*all_notes_off)(void);   /* may be NULL */
+  /* The rest may be NULL: without them the E-Piano always leads and there are no drums */
+  void (*violin_on)(uint8_t note, uint8_t velocity);
+  void (*violin_off)(uint8_t note);
+  void (*drum_on)(uint8_t note, uint8_t velocity);   /* called from LivePlayer_Render */
+  void (*set_lead)(uint8_t violin);                  /* before the first note of a bar, from LivePlayer_Render */
 } LivePlayer_Engine;
 
 typedef struct
@@ -70,6 +85,10 @@ void LivePlayer_SetBass(uint8_t enabled);
 
 /* Arpeggio density (ARPEGGIO_DENSITY_*) for the bars composed from now on. Main loop. */
 void LivePlayer_SetArpeggio(uint8_t density);
+
+/* Violin compositions and drums on or off for the bars composed from now on. Main loop. */
+void LivePlayer_SetViolin(uint8_t enabled);
+void LivePlayer_SetDrums(uint8_t enabled);
 
 /* Start the music clock: the first bar starts with the first rendered block */
 void LivePlayer_Start(void);

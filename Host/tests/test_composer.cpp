@@ -64,7 +64,11 @@ void test_bar_structure() {
                 const Music_Event &e = events[i];
                 steps += e.steps;
                 CHECK(e.steps >= 1);
-                CHECK(e.stretch >= 80 && e.stretch <= 200);
+                if ((e.flags & MUSIC_PAUSE) != 0) {
+                    CHECK(e.stretch == COMPOSER_PAUSE_STRETCH);
+                } else {
+                    CHECK(e.stretch >= 80 && e.stretch <= 200);
+                }
                 CHECK((e.flags & 0x10u) == 0);  // бывший MUSIC_MEOW не генерируется
 
                 if (e.note != MUSIC_REST) {
@@ -163,8 +167,8 @@ struct Golden {
 
 // Отпечатки первых 200 тактов (см. комментарий в начале файла)
 const Golden kGolden[] = {
-    {1, 0xD05B4E7Bu}, {2, 0xF33E0623u}, {3, 0x1126B3EBu},
-    {0x50555252u, 0xCBBC60C7u}, {12345, 0x42AB2503u}, {0xdeadbeefu, 0x76A095C9u},
+    {1, 0xB9FA7235u}, {2, 0x70FCA033u}, {3, 0x7B6FDC05u},
+    {0x50555252u, 0x0A7C5E4Au}, {12345, 0x90A89D71u}, {0xdeadbeefu, 0x459DF429u},
 };
 
 void test_golden() {

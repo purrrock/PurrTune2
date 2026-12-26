@@ -221,8 +221,11 @@ int main(void)
     TestStress_Init(&stress_sink);
     const Audio_Config audio_config = {AudioCycles, SystemCoreClock / AUDIO_SAMPLE_RATE, StressRender};
 #else
-    /* The composer plays on the E-Piano: bars are composed here in the main loop and played from PendSV */
-    const LivePlayer_Engine live_engine = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff};
+    /* The composer plays on the E-Piano, the violin and the drums: bars are composed here in the main loop and
+     * played from PendSV */
+    const LivePlayer_Engine live_engine = {Synth_NoteOn, Synth_NoteOff, Synth_AllNotesOff,
+                                           Synth_ViolinNoteOn, Synth_ViolinNoteOff, Synth_DrumNoteOn,
+                                           Synth_SetViolinLead};
     Synth_Init();
     LivePlayer_Init(COMPOSER_SEED, &live_engine);
     LivePlayer_Produce();  /* the queue is full before the first block is played */
