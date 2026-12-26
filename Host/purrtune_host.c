@@ -219,7 +219,7 @@ static void SleepOneMs(void)
 static void Usage(const char *program)
 {
     fprintf(stderr,
-            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony] [--no-bass] [--arpeggio 0|1|2] [--no-violin] [--no-drums]\n"
+            "Usage: %s [--seed N] [--bars N] [--midi FILE] [--notes] [--quiet] [--realtime] [--no-harmony] [--no-bass] [--arpeggio 0|1|2] [--no-violin] [--no-drums] [--infinite]\n"
             "  --seed N     composer seed, decimal or 0x..., default 0x%08X\n"
             "  --bars N     number of bars to play, default 64\n"
             "  --midi FILE  write a Standard MIDI File (1 tick = 1 ms)\n"
@@ -230,7 +230,8 @@ static void Usage(const char *program)
             "  --no-bass    no bass line (by default it is played)\n"
             "  --arpeggio N arpeggio density: 0 off, 1 sparse, 2 normal (default)\n"
             "  --no-violin  the E-Piano leads every composition\n"
-            "  --no-drums   no drum part\n",
+            "  --no-drums   no drum part\n"
+            "  --infinite   continuous music with modulations (by default separate compositions)\n",
             program, (unsigned)COMPOSER_SEED);
 }
 
@@ -239,6 +240,7 @@ int main(int argc, char **argv)
     uint32_t seed = COMPOSER_SEED;
     const char *midi_path = NULL;
     int realtime = 0;
+    int infinite = 0;
     Context context;
 
     memset(&context, 0, sizeof context);
@@ -256,6 +258,8 @@ int main(int argc, char **argv)
             context.max_bars = (uint32_t)strtoul(argv[++i], NULL, 0);
         } else if ((strcmp(argv[i], "--midi") == 0) && (i + 1 < argc)) {
             midi_path = argv[++i];
+        } else if (strcmp(argv[i], "--infinite") == 0) {
+            infinite = 1;
         } else if (strcmp(argv[i], "--notes") == 0) {
             context.show_notes = 1;
         } else if (strcmp(argv[i], "--no-harmony") == 0) {
@@ -297,6 +301,7 @@ int main(int argc, char **argv)
                (unsigned long)context.max_bars);
     }
     Sequencer_Init(seed, &sink);
+    Composer_SetMode(infinite ? COMPOSER_MODE_INFINITE : COMPOSER_MODE_TRACK);
     Sequencer_SetHarmony((uint8_t)context.harmony);
     Sequencer_SetBass((uint8_t)context.bass);
     Sequencer_SetArpeggio((uint8_t)context.arpeggio);

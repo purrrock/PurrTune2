@@ -7,6 +7,7 @@
 #ifndef __COMPOSER_H__
 #define __COMPOSER_H__
 
+#include "key.h"
 #include "motif.h"
 #include "music_event.h"
 
@@ -26,12 +27,17 @@ extern "C" {
 #define COMPOSER_LEAD_EPIANO    0U
 #define COMPOSER_LEAD_VIOLIN    1U
 
+/* How compositions follow each other (step E3) */
+#define COMPOSER_MODE_TRACK     0U  /* separate compositions: endings and pauses, always A minor */
+#define COMPOSER_MODE_INFINITE  1U  /* no stops: modulations, a gently changing tempo */
+
 typedef enum
 {
   COMPOSER_BAR_NORMAL = 0,  /* part of a composition */
   COMPOSER_BAR_ENDING_1,    /* long ending, bar 1 of 2 */
   COMPOSER_BAR_ENDING_2,    /* long ending, bar 2 of 2: the final arpeggio */
-  COMPOSER_BAR_PAUSE        /* silence between compositions */
+  COMPOSER_BAR_PAUSE,       /* silence between compositions */
+  COMPOSER_BAR_BRIDGE       /* INFINITE: the dominant of the next key */
 } Composer_BarKind;
 
 /* What the last Composer_NextBar() call produced; for the log and for the harmony parts */
@@ -45,9 +51,13 @@ typedef struct
   uint8_t tempo;         /* step length, % of RHYTHM_STEP_MS, at the start of the bar */
   uint8_t lead;          /* COMPOSER_LEAD_*, the same for the whole composition */
   uint8_t style;         /* number that picks the drum groove, the same for the whole composition */
+  uint8_t key;           /* Key of the bar; chord is the function in it (0 i, 1 VI, 2 iv, 3 V) */
 } Composer_BarInfo;
 
 void Composer_Init(uint32_t seed);
+
+/* COMPOSER_MODE_*; Composer_Init() selects TRACK. Call it before the first bar. */
+void Composer_SetMode(uint8_t mode);
 
 /* Fill one bar (16 steps) and return the number of events */
 uint8_t Composer_NextBar(Music_Event *events);
@@ -64,6 +74,9 @@ const Motif_Theme *Composer_GetTheme(uint8_t section);
 
 /* "Am", "F", "Dm", "E" or "-" */
 const char *Composer_ChordName(uint8_t chord);
+
+/* The name of the same chord function in a key, e.g. "F#m" */
+const char *Composer_ChordNameInKey(uint8_t chord, uint8_t key);
 
 #ifdef __cplusplus
 }

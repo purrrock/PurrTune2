@@ -47,6 +47,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Platform/diag.c
     Platform/music_console.c
     Composer/composer.c
+    Composer/key.c
     Composer/harmony.c
     Composer/bass.c
     Composer/arpeggio.c
@@ -144,6 +145,9 @@ set(PURRTUNE_BASS 1 CACHE STRING "Bass part: 0 off, 1 on")
 # The arpeggio part (high chord tones, step D4): 0 off, 1 sparse, 2 normal (default)
 set(PURRTUNE_ARPEGGIO 2 CACHE STRING "Arpeggio density: 0 off, 1 sparse, 2 normal")
 
+# How compositions follow each other (step E3): 1 INFINITE (default), 0 TRACK (endings and pauses)
+set(PURRTUNE_INFINITE 1 CACHE STRING "Mode: 0 TRACK, 1 INFINITE")
+
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
@@ -160,6 +164,7 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     LIVE_PLAYER_ARPEGGIO=${PURRTUNE_ARPEGGIO}
     LIVE_PLAYER_VIOLIN=${PURRTUNE_LEAD_VIOLIN}
     LIVE_PLAYER_DRUMS=${PURRTUNE_DRUM_PART}
+    LIVE_PLAYER_INFINITE=${PURRTUNE_INFINITE}
 )
 
 # Горячий аудио-код (рендер синтезатора, реверб, адаптер, аудиодвижок) собираем с -O2 -fno-math-errno

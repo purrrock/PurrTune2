@@ -92,6 +92,7 @@ static uint8_t SilentBar(Music_Bar *out)
   out->drum_count = 0U;
   out->info.lead = COMPOSER_LEAD_EPIANO;
   out->info.style = 0U;
+  out->info.key = KEY_A_MINOR;
   out->info.kind = COMPOSER_BAR_PAUSE;
   out->info.composition = 0U;
   out->info.part = COMPOSER_NONE;

@@ -14,6 +14,8 @@
   *          returning A plays its theme from memory with variations, and B
   *          develops its own first bar. The form, the cadences and the allowed
   *          transformations are described in docs/FORM.md.
+  *          In the INFINITE mode there are no endings and pauses: compositions
+  *          follow each other, and a bridge bar leads into a new key (key.h).
   *          Pitches are indexes of the scale: 0 = A3, 7 = A4, 14 = A5.
   ******************************************************************************
   */
@@ -147,6 +149,13 @@ static int8_t last;              /* previous note */
 static uint32_t composition;     /* number of the running composition, from 1 */
 static uint32_t base_seed;       /* for the choices that must not disturb rng */
 static Composer_BarInfo bar_info;
+static uint8_t mode_infinite;
+static uint8_t key;              /* Key of the running composition */
+static uint8_t tempo_index;      /* of tempos[] */
+static int8_t key_shift;         /* semitones: the octave of the melody of the last bar */
+
+/* The highest tone of a melody arpeggio that is not moved down an octave */
+#define ARPEGGIO_TOP_MIDI  90
 
 /* A number that depends only on the seed and the composition: the choice of
    the instrument and of the groove does not change the notes of a seed */
@@ -172,6 +181,7 @@ static void SetBarInfo(Composer_BarKind kind, uint8_t chord)
   uint32_t choice = Mix(base_seed + composition * 0x9E3779B9U);
   bar_info.lead = (kind == COMPOSER_BAR_PAUSE) ? COMPOSER_LEAD_EPIANO : (uint8_t)(choice & 1U);
   bar_info.style = (uint8_t)(choice >> 8);
+  bar_info.key = key;
 }
 
 /* xorshift32 */
@@ -564,7 +574,108 @@ static void NewComposition(void)
   b_invert = (uint8_t)Random(2U);
   cadence = (uint8_t)Random(ARRAY_SIZE(cadences));
   long_ending = (Random(3U) == 0U);
-  tempo_pct = tempos[Random(ARRAY_SIZE(tempos))];
+  uint8_t drawn = (uint8_t)Random(ARRAY_SIZE(tempos));
+
+  /* Continuous music does not jump: one tempo step at a time */
+  if (mode_infinite && (composition > 1U))
+  {
+    drawn = (drawn > tempo_index) ? (uint8_t)(tempo_index + 1U)
+            : ((drawn < tempo_index) ? (uint8_t)(tempo_index - 1U) : drawn);
+  }
+  tempo_index = drawn;
+  tempo_pct = tempos[tempo_index];
+}
+
+/* Every other composition at most is away from home. A separate hash: the
+   choice of the key does not disturb the notes. */
+static uint8_t NextKey(void)
+{
+  if (key != KEY_A_MINOR)
+  {
+    return KEY_A_MINOR;
+  }
+  return (uint8_t)(Mix((base_seed ^ 0xA5C3965AU) + composition * 0x9E3779B9U) % KEY_COUNT);
+}
+
+/* How many notes of the bar leave the melody range when moved by "shift" */
+static uint32_t Outside(const Music_Event *events, uint8_t count, int32_t shift)
+{
+  uint32_t outside = 0U;
+
+  for (uint8_t i = 0U; i < count; i++)
+  {
+    int32_t note = (int32_t)events[i].note + shift;
+
+    if ((events[i].note != MUSIC_REST) &&
+        ((note < (int32_t)NoteMidi(0)) || (note > (int32_t)NoteMidi(TOP_NOTE))))
+    {
+      outside++;
+    }
+  }
+  return outside;
+}
+
+/* Move the melody of a bar into its key, inside the range A3..A5. A transposed
+   bar moves as a whole, up or down, and stays where the previous one was if it
+   can; only a note that still does not fit changes its octave. */
+static void ApplyKey(Music_Event *events, uint8_t count, uint8_t bar_key)
+{
+  int32_t shift = 0;
+
+  if ((bar_key == KEY_D_MINOR) || (bar_key == KEY_E_MINOR))
+  {
+    int32_t up = (bar_key == KEY_D_MINOR) ? 5 : 7;
+    int32_t down = up - 12;
+    uint32_t up_outside = Outside(events, count, up);
+    uint32_t down_outside = Outside(events, count, down);
+
+    if (up_outside != down_outside)
+    {
+      shift = (up_outside < down_outside) ? up : down;
+    }
+    else
+    {
+      shift = (key_shift == up) ? up : down;
+    }
+    key_shift = (int8_t)shift;
+  }
+
+  for (uint8_t i = 0U; i < count; i++)
+  {
+    Music_Event *e = &events[i];
+
+    if (e->note == MUSIC_REST)
+    {
+      continue;
+    }
+
+    int32_t note = (bar_key == KEY_A_MAJOR) ? Key_Note(e->note, bar_key) : (int32_t)e->note + shift;
+
+    if (note < (int32_t)NoteMidi(0))
+    {
+      note += 12;
+    }
+    else if (note > (int32_t)NoteMidi(TOP_NOTE) + ((bar_key == KEY_A_MAJOR) ? 1 : 0))
+    {
+      note -= 12;
+    }
+    e->note = (uint8_t)note;
+
+    if ((e->flags & MUSIC_ARPEGGIO) != 0U)
+    {
+      for (uint8_t t = 0U; t < 2U; t++)
+      {
+        int32_t tone = (bar_key == KEY_A_MAJOR) ? Key_Note(e->arpeggio[t], bar_key)
+                       : (int32_t)e->arpeggio[t] + shift;
+
+        if (tone > ARPEGGIO_TOP_MIDI)
+        {
+          tone -= 12;
+        }
+        e->arpeggio[t] = (uint8_t)tone;
+      }
+    }
+  }
 }
 
 void Composer_Init(uint32_t seed)
@@ -580,6 +691,10 @@ void Composer_Init(uint32_t seed)
   no_leading_tone = 0U;
   last = ANCHOR_A;
   composition = 0U;
+  mode_infinite = 0U;
+  key = KEY_A_MINOR;
+  tempo_index = 0U;
+  key_shift = 0;
   for (uint8_t s = 0U; s < 2U; s++)
   {
     for (uint8_t b = 0U; b < MOTIF_BARS; b++)
@@ -589,6 +704,11 @@ void Composer_Init(uint32_t seed)
     }
   }
   SetBarInfo(COMPOSER_BAR_PAUSE, COMPOSER_NONE);
+}
+
+void Composer_SetMode(uint8_t mode)
+{
+  mode_infinite = (mode == COMPOSER_MODE_INFINITE) ? 1U : 0U;
 }
 
 void Composer_GetBarInfo(Composer_BarInfo *info)
@@ -603,12 +723,26 @@ const char *Composer_ChordName(uint8_t chord)
   return (chord < ARRAY_SIZE(names)) ? names[chord] : "-";
 }
 
+const char *Composer_ChordNameInKey(uint8_t chord, uint8_t chord_key)
+{
+  static const char *const names[KEY_COUNT][4] =
+  {
+    {"Am", "F", "Dm", "E"},
+    {"A", "F#m", "D", "E"},
+    {"Dm", "Bb", "Gm", "A"},
+    {"Em", "C", "Am", "B"},
+  };
+
+  return ((chord < 4U) && (chord_key < KEY_COUNT)) ? names[chord_key][chord] : "-";
+}
+
 const Motif_Theme *Composer_GetTheme(uint8_t section)
 {
   return &themes[(section == COMPOSER_THEME_B) ? 1U : 0U];
 }
 
-uint8_t Composer_NextBar(Music_Event *events)
+/* One bar in A harmonic minor */
+static uint8_t ComposeBar(Music_Event *events)
 {
   uint8_t count = 0U;
 
@@ -652,6 +786,19 @@ uint8_t Composer_NextBar(Music_Event *events)
     return count;
   }
 
+  /* INFINITE: the dominant of the new key, rising into its tonic */
+  if (tail == 4U)
+  {
+    cur_stretch = tempo_pct;
+    AddEvent(events, &count, 4, 4U, 0U);   /* E4  */
+    AddEvent(events, &count, 6, 4U, 0U);   /* G#4 */
+    AddEvent(events, &count, 8, 4U, 0U);   /* B4  */
+    AddEvent(events, &count, 6, 4U, 0U);   /* G#4 */
+    tail = 0U;
+    SetBarInfo(COMPOSER_BAR_BRIDGE, CH_E);
+    return count;
+  }
+
   if ((part == 0U) && (bar == 0U))
   {
     NewComposition();
@@ -676,7 +823,7 @@ uint8_t Composer_NextBar(Music_Event *events)
     /* A cadence of cadences[] into the closest tonic; after G# just hold the A.
        Without a long ending the last notes slow down and the A is loud. */
     int8_t tonic = NearestTonic();
-    uint8_t slow = !long_ending;
+    uint8_t slow = !long_ending && !mode_infinite;
     /* A formula from above would leave the range over the high A */
     const int8_t *formula = cadences[((cadences[cadence][0] > 0) && (tonic == TOP_NOTE))
                                      ? 0U : cadence];
@@ -830,7 +977,17 @@ uint8_t Composer_NextBar(Music_Event *events)
     if (part == 4U)
     {
       part = 0U;
-      if (long_ending)
+      if (mode_infinite)
+      {
+        uint8_t next = NextKey();
+
+        if (next != key)
+        {
+          key = next;
+          tail = 4U;
+        }
+      }
+      else if (long_ending)
       {
         tail = 1U;
       }
@@ -840,5 +997,13 @@ uint8_t Composer_NextBar(Music_Event *events)
       }
     }
   }
+  return count;
+}
+
+uint8_t Composer_NextBar(Music_Event *events)
+{
+  uint8_t count = ComposeBar(events);
+
+  ApplyKey(events, count, bar_info.key);
   return count;
 }

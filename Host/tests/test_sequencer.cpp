@@ -295,13 +295,13 @@ void test_log_format() {
     MusicLog_FormatEvent(small, sizeof small, &info);
     CHECK(std::strlen(small) < sizeof small);
 
-    Composer_BarInfo bar = {COMPOSER_BAR_NORMAL, 2, 1, 0, 0, 92, COMPOSER_LEAD_EPIANO, 0};
+    Composer_BarInfo bar = {COMPOSER_BAR_NORMAL, 2, 1, 0, 0, 92, COMPOSER_LEAD_EPIANO, 0, KEY_A_MINOR};
     MusicLog_FormatBar(line, sizeof line, 5, &bar);
     CHECK(std::string(line) == "--- bar 5 | composition 2 | part 2/4 A | bar 1/4 | chord Am | tempo 92%");
-    bar = {COMPOSER_BAR_PAUSE, 2, COMPOSER_NONE, COMPOSER_NONE, COMPOSER_NONE, 100, COMPOSER_LEAD_EPIANO, 0};
+    bar = {COMPOSER_BAR_PAUSE, 2, COMPOSER_NONE, COMPOSER_NONE, COMPOSER_NONE, 100, COMPOSER_LEAD_EPIANO, 0, KEY_A_MINOR};
     MusicLog_FormatBar(line, sizeof line, 19, &bar);
     CHECK(std::string(line) == "--- bar 19 | pause");
-    bar = {COMPOSER_BAR_NORMAL, 2, 1, 0, 0, 92, COMPOSER_LEAD_VIOLIN, 0};
+    bar = {COMPOSER_BAR_NORMAL, 2, 1, 0, 0, 92, COMPOSER_LEAD_VIOLIN, 0, KEY_A_MINOR};
     MusicLog_FormatBar(line, sizeof line, 5, &bar);
     CHECK(std::string(line) == "--- bar 5 | composition 2 | part 2/4 A | bar 1/4 | chord Am | tempo 92% | violin");
 

@@ -138,6 +138,7 @@ arm-none-eabi-objcopy -O binary build/Release/PurrTune2.elf build/Release/PurrTu
 | `PURRTUNE_LEAD_VIOLIN` | 1 | скрипка ведёт часть пьес (0 выключает) |
 | `PURRTUNE_DRUM_PART` | 1 | ударные (0 выключает) |
 | `PURRTUNE_ARPEGGIO` | 2 | арпеджио: 0 нет, 1 редко, 2 обычно |
+| `PURRTUNE_INFINITE` | 1 | режим: 1 — INFINITE (без пауз, с модуляциями), 0 — TRACK (отдельные пьесы) |
 | `PURRTUNE_REVERB`, `PURRTUNE_REVERB_LEVEL` | 0, 20 | общий реверб (см. ниже) |
 | `PURRTUNE_VIOLIN_ROOM` | 1 | реверб скрипки (источники 4–6) |
 | `PURRTUNE_ENSEMBLE_VOICES`, `PURRTUNE_ENSEMBLE_NOTE_ON_PER_BLOCK` | 4, 2 | ограничения E-Piano в источнике 5 |

@@ -36,7 +36,7 @@ size_t MusicLog_FormatBar(char *buffer, size_t size, uint32_t bar, const Compose
                    "--- bar %lu | composition %lu | part %u/4 %c | bar %u/4 | chord %s | tempo %u%%",
                    (unsigned long)bar, (unsigned long)info->composition,
                    (unsigned)info->part + 1U, letter, (unsigned)info->bar + 1U,
-                   Composer_ChordName(info->chord), (unsigned)info->tempo);
+                   Composer_ChordNameInKey(info->chord, info->key), (unsigned)info->tempo);
       break;
     }
     case COMPOSER_BAR_ENDING_1:
@@ -46,9 +46,19 @@ size_t MusicLog_FormatBar(char *buffer, size_t size, uint32_t bar, const Compose
                    (info->kind == COMPOSER_BAR_ENDING_1) ? 1U : 2U,
                    Composer_ChordName(info->chord), (unsigned)info->tempo);
       break;
+    case COMPOSER_BAR_BRIDGE:
+      n = snprintf(buffer, size, "--- bar %lu | composition %lu | modulation | chord %s | tempo %u%%",
+                   (unsigned long)bar, (unsigned long)info->composition,
+                   Composer_ChordNameInKey(info->chord, info->key), (unsigned)info->tempo);
+      break;
     default:
       n = snprintf(buffer, size, "--- bar %lu | pause", (unsigned long)bar);
       break;
+  }
+  /* The home key is not printed */
+  if ((info->key != KEY_A_MINOR) && (n > 0) && ((size_t)n < size))
+  {
+    n += snprintf(buffer + n, size - (size_t)n, " | key %s", Key_Name(info->key));
   }
   if ((info->kind != COMPOSER_BAR_PAUSE) && (info->lead == COMPOSER_LEAD_VIOLIN) && (n > 0) && ((size_t)n < size))
   {

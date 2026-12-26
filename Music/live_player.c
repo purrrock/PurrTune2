@@ -120,6 +120,7 @@ void LivePlayer_Init(uint32_t seed, const LivePlayer_Engine *new_engine)
   arpeggio_density = LIVE_PLAYER_ARPEGGIO;
   Sequencer_Init(seed, &sink);   /* seeds the composer, which now works for the main loop only; resets the harmony */
   Sequencer_SetBarSource(BarQueue_Pop);
+  Composer_SetMode((LIVE_PLAYER_INFINITE != 0) ? COMPOSER_MODE_INFINITE : COMPOSER_MODE_TRACK);
 }
 
 void LivePlayer_SetHarmony(uint8_t enabled)
@@ -175,6 +176,11 @@ void LivePlayer_Produce(void)
     }
     bars_produced++;
   }
+}
+
+void LivePlayer_SetMode(uint8_t mode)
+{
+  Composer_SetMode(mode);
 }
 
 void LivePlayer_Start(void)

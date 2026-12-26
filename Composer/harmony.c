@@ -52,7 +52,7 @@ static uint32_t Distance(uint8_t a, uint8_t b)
 
 /* The voicing of the chord: one note for every pitch class, inside the range, ascending. Of all of them the one
  * nearest to the previous chord (or to the centre of the range) is taken. */
-static void Voice(uint8_t chord, uint8_t *out)
+static void Voice(uint8_t chord, uint8_t key, uint8_t *out)
 {
   uint8_t candidates[HARMONY_MAX_NOTES][4];
   uint8_t counts[HARMONY_MAX_NOTES] = { 0U, 0U, 0U };
@@ -66,7 +66,7 @@ static void Voice(uint8_t chord, uint8_t *out)
   {
     for (uint8_t note = HARMONY_NOTE_LOW; note <= HARMONY_NOTE_HIGH; note++)
     {
-      if ((note % 12U) == chord_pitch_class[chord][v])
+      if ((note % 12U) == (Key_Note(chord_pitch_class[chord][v], key) % 12U))
       {
         if (counts[v] < 4U)
         {
@@ -162,6 +162,7 @@ uint8_t Harmony_PlanBar(const Composer_BarInfo *info, Harmony_Event *events)
       }
       break;
     case COMPOSER_BAR_ENDING_1:
+    case COMPOSER_BAR_BRIDGE:
       chord = 3U;   /* the composer has no chord here, the melody plays the dominant: E */
       velocity = ENDING_1_VELOCITY;
       break;
@@ -174,7 +175,7 @@ uint8_t Harmony_PlanBar(const Composer_BarInfo *info, Harmony_Event *events)
       return 0U;
   }
 
-  Voice(chord, notes);
+  Voice(chord, info->key, notes);
   for (uint8_t i = 0U; i < HARMONY_MAX_NOTES; i++)
   {
     previous[i] = notes[i];

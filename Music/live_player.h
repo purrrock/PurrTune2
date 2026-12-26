@@ -50,6 +50,11 @@ extern "C" {
 #define LIVE_PLAYER_DRUMS  1
 #endif
 
+/* 0: TRACK, separate compositions (default here); 1: INFINITE (the firmware and the web demo) */
+#ifndef LIVE_PLAYER_INFINITE
+#define LIVE_PLAYER_INFINITE  0
+#endif
+
 typedef struct
 {
   void (*note_on)(uint8_t note, uint8_t velocity);
@@ -89,6 +94,9 @@ void LivePlayer_SetArpeggio(uint8_t density);
 /* Violin compositions and drums on or off for the bars composed from now on. Main loop. */
 void LivePlayer_SetViolin(uint8_t enabled);
 void LivePlayer_SetDrums(uint8_t enabled);
+
+/* COMPOSER_MODE_*: call right after LivePlayer_Init(), before the first LivePlayer_Produce() */
+void LivePlayer_SetMode(uint8_t mode);
 
 /* Start the music clock: the first bar starts with the first rendered block */
 void LivePlayer_Start(void);

@@ -80,9 +80,31 @@ static uint8_t Figure(Arpeggio_Event *events, const uint8_t *tones, Shape shape,
   return count;
 }
 
+/* The tones of a chord in a key: folded into the range of the part, ascending */
+static void KeyTones(uint8_t chord, uint8_t key, uint8_t *tones)
+{
+  for (uint8_t i = 0U; i < TONES; i++)
+  {
+    uint8_t note = Key_Note(chord_tones[chord][i], key);
+
+    while (note > ARPEGGIO_NOTE_HIGH)
+    {
+      note = (uint8_t)(note - 12U);
+    }
+
+    uint8_t j = i;
+    for (; (j > 0U) && (tones[j - 1U] > note); j--)
+    {
+      tones[j] = tones[j - 1U];
+    }
+    tones[j] = note;
+  }
+}
+
 uint8_t Arpeggio_PlanBar(const Composer_BarInfo *info, uint8_t density, Arpeggio_Event *events)
 {
   uint8_t count;
+  uint8_t tones[TONES];
 
   if (density == ARPEGGIO_DENSITY_OFF)
   {
@@ -101,10 +123,13 @@ uint8_t Arpeggio_PlanBar(const Composer_BarInfo *info, uint8_t density, Arpeggio
       {
         count = (uint8_t)(count * 2U);
       }
-      return Figure(events, chord_tones[info->chord], (Shape)(Hash(info) % (uint32_t)SHAPE_COUNT), count,
+      KeyTones(info->chord, info->key, tones);
+      return Figure(events, tones, (Shape)(Hash(info) % (uint32_t)SHAPE_COUNT), count,
                     part_velocity[info->part]);
     case COMPOSER_BAR_ENDING_1:
-      return Figure(events, chord_tones[3], SHAPE_DOWN, 2U, ENDING_1_VELOCITY);   /* E, like the harmony */
+    case COMPOSER_BAR_BRIDGE:
+      KeyTones(3U, info->key, tones);
+      return Figure(events, tones, SHAPE_DOWN, 2U, ENDING_1_VELOCITY);   /* E, like the harmony */
       /* The last bar (ENDING_2) is silent: the melody itself rolls the final chord there */
     default:
       return 0U;

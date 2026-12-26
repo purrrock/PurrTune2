@@ -26,6 +26,7 @@ endif()
 # Музыка: тот же код, что и в прошивке
 add_library(purrtune_music STATIC
     ${ROOT}/Composer/composer.c
+    ${ROOT}/Composer/key.c
     ${ROOT}/Composer/harmony.c
     ${ROOT}/Composer/bass.c
     ${ROOT}/Composer/arpeggio.c
@@ -124,6 +125,7 @@ endfunction()
 
 purrtune_test(test_composer purrtune_music)
 purrtune_test(test_motif purrtune_music)
+purrtune_test(test_infinite purrtune_music)
 purrtune_test(test_variation purrtune_music)
 purrtune_test(test_sequencer purrtune_music)
 purrtune_test(test_voice_manager purrtune_music)

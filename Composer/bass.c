@@ -122,6 +122,7 @@ uint8_t Bass_PlanBar(const Composer_BarInfo *info, Bass_Event *events)
       }
       break;
     case COMPOSER_BAR_ENDING_1:
+    case COMPOSER_BAR_BRIDGE:
       chord = 3U;   /* the dominant, like the harmony */
       velocity = ENDING_1_VELOCITY;
       break;
@@ -134,8 +135,8 @@ uint8_t Bass_PlanBar(const Composer_BarInfo *info, Bass_Event *events)
       return 0U;
   }
 
-  root = Place(root_pitch_class[chord]);
-  fifth = Place(fifth_pitch_class[chord]);
+  root = Place((uint8_t)(Key_Note(root_pitch_class[chord], info->key) % 12U));
+  fifth = Place((uint8_t)(Key_Note(fifth_pitch_class[chord], info->key) % 12U));
   previous_note = root;
   previous_valid = 1U;
   second_velocity = (velocity > SECOND_HIT_DROP + 20U) ? (uint8_t)(velocity - SECOND_HIT_DROP) : velocity;

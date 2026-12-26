@@ -22,6 +22,7 @@ fi
 emcc -O2 -fno-math-errno \
     "$ROOT/Web/purr_export.cpp" \
     "$ROOT/Composer/composer.c" \
+    "$ROOT/Composer/key.c" \
     "$ROOT/Composer/harmony.c" \
     "$ROOT/Composer/bass.c" \
     "$ROOT/Composer/arpeggio.c" \
@@ -42,6 +43,7 @@ emcc -O2 -fno-math-errno \
     "$ROOT/Synth/Drums/drum_synth.c" \
     -DSYNTH_VIOLIN_ENABLE=1 \
     -DSYNTH_DRUMS_ENABLE=1 \
+    -DLIVE_PLAYER_INFINITE=1 \
     -DEPIANO_MAX_NOTE_ON_PER_BLOCK=2 \
     -I "$ROOT/Composer" \
     -I "$ROOT/Music" \

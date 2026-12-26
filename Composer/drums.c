@@ -54,7 +54,7 @@ uint8_t Drums_PlanBar(const Composer_BarInfo *info, Drum_Event *events)
   const uint8_t ending = (info->kind == COMPOSER_BAR_ENDING_1);
   const uint8_t soft = (!ending && (info->part == 1U));    /* A' is piano */
   const uint8_t loud = (!ending && (info->part == 2U));    /* B is forte */
-  const uint8_t fill = (!ending && (info->bar == 3U));
+  const uint8_t fill = (!ending && ((info->bar == 3U) || (info->kind == COMPOSER_BAR_BRIDGE)));
   Groove g = grooves[info->style % DRUMS_STYLES];
 
   if (ending)
