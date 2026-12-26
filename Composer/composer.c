@@ -586,25 +586,58 @@ static void NewComposition(void)
   tempo_pct = tempos[tempo_index];
 }
 
-/* Every other composition at most is away from home. A separate hash: the
+/* The next key is this one or a closely related one (a signature that differs
+   by one accidental at most, or the parallel key): there is no need to come
+   home in between. Major is drawn more often than minor. A separate hash: the
    choice of the key does not disturb the notes. */
+#define MAJOR_EIGHTHS  5U   /* chance of a major key, in eighths */
+
 static uint8_t NextKey(void)
 {
-  if (key != KEY_A_MINOR)
+#define K(k)  (1U << KEY_##k)
+  static const uint8_t related[KEY_COUNT] =  /* bit n: key n; includes "stay" */
   {
-    return KEY_A_MINOR;
+    [KEY_A_MINOR] = K(A_MINOR) | K(E_MINOR) | K(D_MINOR) | K(C_MAJOR) | K(G_MAJOR) | K(F_MAJOR) | K(A_MAJOR),
+    [KEY_C_MAJOR] = K(C_MAJOR) | K(G_MAJOR) | K(F_MAJOR) | K(A_MINOR) | K(E_MINOR) | K(D_MINOR),
+    [KEY_G_MAJOR] = K(G_MAJOR) | K(C_MAJOR) | K(D_MAJOR) | K(A_MINOR) | K(E_MINOR),
+    [KEY_F_MAJOR] = K(F_MAJOR) | K(C_MAJOR) | K(A_MINOR) | K(D_MINOR),
+    [KEY_D_MINOR] = K(D_MINOR) | K(A_MINOR) | K(F_MAJOR) | K(C_MAJOR) | K(D_MAJOR),
+    [KEY_E_MINOR] = K(E_MINOR) | K(A_MINOR) | K(G_MAJOR) | K(C_MAJOR) | K(D_MAJOR),
+    [KEY_D_MAJOR] = K(D_MAJOR) | K(G_MAJOR) | K(A_MAJOR) | K(E_MINOR) | K(D_MINOR),
+    [KEY_A_MAJOR] = K(A_MAJOR) | K(D_MAJOR) | K(A_MINOR),
+  };
+#undef K
+
+  uint32_t hash = Mix((base_seed ^ 0xA5C3965AU) + composition * 0x9E3779B9U);
+  uint8_t major = ((hash % 8U) < MAJOR_EIGHTHS);
+  uint8_t choices[KEY_COUNT];
+  uint8_t count = 0U;
+
+  /* every row of the table has keys of both kinds */
+  for (uint8_t k = 0U; k < KEY_COUNT; k++)
+  {
+    if (((related[key] & (1U << k)) != 0U) && (Key_IsMajor(k) == major))
+    {
+      choices[count++] = k;
+    }
   }
-  return (uint8_t)(Mix((base_seed ^ 0xA5C3965AU) + composition * 0x9E3779B9U) % KEY_COUNT);
+  return choices[(hash >> 8) % count];
+}
+
+/* A pitch of the melody in a key, before the choice of the octave */
+static int32_t InKey(uint8_t note, uint8_t bar_key, int32_t shift)
+{
+  return (int32_t)Key_Note(note, bar_key) - (int32_t)Key_Offset(bar_key) + shift;
 }
 
 /* How many notes of the bar leave the melody range when moved by "shift" */
-static uint32_t Outside(const Music_Event *events, uint8_t count, int32_t shift)
+static uint32_t Outside(const Music_Event *events, uint8_t count, uint8_t bar_key, int32_t shift)
 {
   uint32_t outside = 0U;
 
   for (uint8_t i = 0U; i < count; i++)
   {
-    int32_t note = (int32_t)events[i].note + shift;
+    int32_t note = InKey(events[i].note, bar_key, shift);
 
     if ((events[i].note != MUSIC_REST) &&
         ((note < (int32_t)NoteMidi(0)) || (note > (int32_t)NoteMidi(TOP_NOTE))))
@@ -616,18 +649,19 @@ static uint32_t Outside(const Music_Event *events, uint8_t count, int32_t shift)
 }
 
 /* Move the melody of a bar into its key, inside the range A3..A5. A transposed
-   bar moves as a whole, up or down, and stays where the previous one was if it
-   can; only a note that still does not fit changes its octave. */
+   bar moves as a whole, up or down: where fewer notes leave the range, else
+   closest to the previous bar. Only a note that still does not fit changes its
+   octave. */
 static void ApplyKey(Music_Event *events, uint8_t count, uint8_t bar_key)
 {
   int32_t shift = 0;
 
-  if ((bar_key == KEY_D_MINOR) || (bar_key == KEY_E_MINOR))
+  if (Key_Offset(bar_key) != 0U)
   {
-    int32_t up = (bar_key == KEY_D_MINOR) ? 5 : 7;
+    int32_t up = Key_Offset(bar_key);
     int32_t down = up - 12;
-    uint32_t up_outside = Outside(events, count, up);
-    uint32_t down_outside = Outside(events, count, down);
+    uint32_t up_outside = Outside(events, count, bar_key, up);
+    uint32_t down_outside = Outside(events, count, bar_key, down);
 
     if (up_outside != down_outside)
     {
@@ -635,10 +669,10 @@ static void ApplyKey(Music_Event *events, uint8_t count, uint8_t bar_key)
     }
     else
     {
-      shift = (key_shift == up) ? up : down;
+      shift = ((up - key_shift) <= (key_shift - down)) ? up : down;
     }
-    key_shift = (int8_t)shift;
   }
+  key_shift = (int8_t)shift;
 
   for (uint8_t i = 0U; i < count; i++)
   {
@@ -649,13 +683,13 @@ static void ApplyKey(Music_Event *events, uint8_t count, uint8_t bar_key)
       continue;
     }
 
-    int32_t note = (bar_key == KEY_A_MAJOR) ? Key_Note(e->note, bar_key) : (int32_t)e->note + shift;
+    int32_t note = InKey(e->note, bar_key, shift);
 
     if (note < (int32_t)NoteMidi(0))
     {
       note += 12;
     }
-    else if (note > (int32_t)NoteMidi(TOP_NOTE) + ((bar_key == KEY_A_MAJOR) ? 1 : 0))
+    else if (note > (int32_t)NoteMidi(TOP_NOTE))
     {
       note -= 12;
     }
@@ -665,8 +699,7 @@ static void ApplyKey(Music_Event *events, uint8_t count, uint8_t bar_key)
     {
       for (uint8_t t = 0U; t < 2U; t++)
       {
-        int32_t tone = (bar_key == KEY_A_MAJOR) ? Key_Note(e->arpeggio[t], bar_key)
-                       : (int32_t)e->arpeggio[t] + shift;
+        int32_t tone = InKey(e->arpeggio[t], bar_key, shift);
 
         if (tone > ARPEGGIO_TOP_MIDI)
         {
@@ -731,6 +764,10 @@ const char *Composer_ChordNameInKey(uint8_t chord, uint8_t chord_key)
     {"A", "F#m", "D", "E"},
     {"Dm", "Bb", "Gm", "A"},
     {"Em", "C", "Am", "B"},
+    {"C", "Am", "F", "G"},
+    {"D", "Bm", "G", "A"},
+    {"F", "Dm", "Bb", "C"},
+    {"G", "Em", "C", "D"},
   };
 
   return ((chord < 4U) && (chord_key < KEY_COUNT)) ? names[chord_key][chord] : "-";
